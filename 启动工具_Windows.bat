@@ -63,6 +63,9 @@ if not exist "frontend\dist\index.html" (
 )
 
 echo [4/4] 启动本地服务 http://127.0.0.1:8000 ...
+if not exist "data\.tmp" mkdir "data\.tmp"
+set "TEMP=%~dp0data\.tmp"
+set "TMP=%~dp0data\.tmp"
 set PUBLIC_DEMO_MODE=false
 set AUTO_OPEN_BROWSER=1
 ".venv\Scripts\python.exe" -m uvicorn backend.main:app --host 127.0.0.1 --port 8000

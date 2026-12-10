@@ -193,6 +193,10 @@ async def collect_live(
         raise CollectionError("请使用本地启动脚本安装 Playwright 和浏览器驱动。") from exc
 
     query = urlencode(build_search_params(settings))
+    tmp_dir = profile.parent / ".tmp"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    os.environ["TEMP"] = str(tmp_dir)
+    os.environ["TMP"] = str(tmp_dir)
     try:
         async with async_playwright() as browser:
             # 优先复用本机 Chrome / Edge，免去下载 150MB Chromium；每次仅加载单页并保留登录会话。

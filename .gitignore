@@ -8,5 +8,6 @@ data/*.db
 data/*.db-wal
 data/*.db-shm
 data/browser_profile/
+data/.tmp/
 .pytest_cache/
 
