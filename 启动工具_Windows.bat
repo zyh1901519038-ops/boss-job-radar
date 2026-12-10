@@ -63,6 +63,9 @@ if not exist "frontend\dist\index.html" (
 )
 
 echo [4/4] 启动本地服务 http://127.0.0.1:8000 ...
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr /R /C:"127\.0\.0\.1:8000 .*LISTENING"') do (
+    taskkill /F /PID %%a >nul 2>&1
+)
 if not exist "data\.tmp" mkdir "data\.tmp"
 set "TEMP=%~dp0data\.tmp"
 set "TMP=%~dp0data\.tmp"
