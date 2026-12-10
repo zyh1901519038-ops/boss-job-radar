@@ -371,18 +371,18 @@ export function JobsSection({
                   </td>
 
                   {/* Action */}
-                  <td className="px-4 py-3.5 text-right align-top">
-                    <div className="inline-flex items-center justify-end gap-1.5">
+                  <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
+                    <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
                       {job.source_url && (
                         <a
                           href={job.source_url}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-medium text-white shadow-sm transition hover:bg-indigo-700"
+                          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-medium text-white shadow-sm transition hover:bg-indigo-700"
                         >
                           前往岗位
-                          <ExternalLink className="h-3 w-3" />
+                          <ExternalLink className="h-3 w-3 shrink-0" />
                         </a>
                       )}
                       <button
@@ -391,9 +391,9 @@ export function JobsSection({
                           e.stopPropagation();
                           onSelectJob(job);
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                        className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
                       >
-                        <Columns2 className="h-3.5 w-3.5" />
+                        <Columns2 className="h-3.5 w-3.5 shrink-0" />
                         清洗对比
                       </button>
                     </div>
