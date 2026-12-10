@@ -22,9 +22,17 @@ interface JobsSectionProps {
 
 const MIN_SALARY_OPTIONS: { label: string; value: number | undefined }[] = [
   { label: '月薪不限', value: undefined },
+  { label: '≥ 3K（实习/入门）', value: 3 },
+  { label: '≥ 5K', value: 5 },
+  { label: '≥ 8K', value: 8 },
   { label: '≥ 10K', value: 10 },
+  { label: '≥ 12K', value: 12 },
   { label: '≥ 15K', value: 15 },
+  { label: '≥ 18K', value: 18 },
   { label: '≥ 20K', value: 20 },
+  { label: '≥ 25K', value: 25 },
+  { label: '≥ 30K', value: 30 },
+  { label: '≥ 40K', value: 40 },
 ];
 
 const SORT_OPTIONS: { label: string; value: JobSort }[] = [
