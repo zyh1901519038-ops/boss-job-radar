@@ -186,21 +186,12 @@ async def _launch_browser_context(browser, profile: Path):
         browser_profile = profile / subdir
         browser_profile.mkdir(parents=True, exist_ok=True)
         try:
-            context = await browser.chromium.launch_persistent_context(
+            return await browser.chromium.launch_persistent_context(
                 browser_profile,
                 viewport=None,
-                ignore_default_args=["--enable-automation"],
-                args=[
-                    "--disable-blink-features=AutomationControlled",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                ],
+                args=["--no-first-run", "--no-default-browser-check"],
                 **kwargs,
             )
-            await context.add_init_script(
-                "Object.defineProperty(navigator, 'webdriver', {get: () => undefined});"
-            )
-            return context
         except Exception as exc:
             last_error = exc
     raise last_error or CollectionError("未找到可用的 Chrome / Edge / Chromium 浏览器。")
