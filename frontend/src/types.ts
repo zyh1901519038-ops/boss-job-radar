@@ -80,6 +80,12 @@ export interface JobFilters {
   city?: string;
   new_only?: boolean;
   min_salary?: number;
+  max_salary?: number;
+  job_type?: string;
+  experience?: string;
+  education?: string;
+  company_scale?: string;
+  active_status?: string;
   skill?: string;
   clean_mode?: CleanMode;
   sort?: JobSort;
@@ -90,6 +96,10 @@ export interface JobList {
   items: JobItem[];
   available_skills: string[];
   available_cities: string[];
+  available_experiences?: string[];
+  available_educations?: string[];
+  available_scales?: string[];
+  available_active_statuses?: string[];
 }
 
 export interface RunStep {

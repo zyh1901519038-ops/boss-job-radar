@@ -51,7 +51,13 @@ export function buildJobsQuery(filters: JobFilters): string {
   if (filters.city) params.set('city', filters.city);
   if (filters.new_only) params.set('new_only', 'true');
   if (filters.min_salary !== undefined) params.set('min_salary', String(filters.min_salary));
-  if (filters.skill) params.set('skill', filters.skill);
+  if (filters.max_salary !== undefined) params.set('max_salary', String(filters.max_salary));
+  if (filters.job_type) params.set('job_type', filters.job_type);
+  if (filters.experience) params.set('experience', filters.experience);
+  if (filters.education) params.set('education', filters.education);
+  if (filters.company_scale) params.set('company_scale', filters.company_scale);
+  if (filters.active_status) params.set('active_status', filters.active_status);
+  if (filters.skill?.trim()) params.set('skill', filters.skill.trim());
   if (filters.clean_mode) params.set('clean_mode', filters.clean_mode);
   if (filters.sort) params.set('sort', filters.sort);
   return params.toString();

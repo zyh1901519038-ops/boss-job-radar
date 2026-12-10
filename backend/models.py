@@ -91,6 +91,12 @@ class JobFilters(BaseModel):
     city: str | None = None
     new_only: bool = False
     min_salary: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    max_salary: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    job_type: str | None = None
+    experience: str | None = None
+    education: str | None = None
+    company_scale: str | None = None
+    active_status: str | None = None
     skill: str | None = None
     clean_mode: CleanMode | None = None
     sort: JobSort = "newest"
@@ -101,6 +107,10 @@ class JobList(BaseModel):
     items: list[JobItem]
     available_skills: list[str]
     available_cities: list[str]
+    available_experiences: list[str] = Field(default_factory=list)
+    available_educations: list[str] = Field(default_factory=list)
+    available_scales: list[str] = Field(default_factory=list)
+    available_active_statuses: list[str] = Field(default_factory=list)
 
 
 class RunStep(BaseModel):

@@ -107,6 +107,56 @@ def test_json_export_applies_filters(client):
     assert client.get("/api/jobs/export?format=其他").status_code == 422
 
 
+def test_boss_multidim_filters_and_export_passthrough(client):
+    full = client.get("/api/jobs").json()
+    assert "3-5年" in full["available_experiences"]
+    assert "本科" in full["available_educations"]
+    assert "100-499人" in full["available_scales"]
+    assert "刚刚活跃" in full["available_active_statuses"]
+
+    # 自定义月薪区间
+    ranged = client.get("/api/jobs", params={"min_salary": 6, "max_salary": 18}).json()
+    assert ranged["total"] > 0
+    assert all(6 <= job["salary_min_k"] <= 18 for job in ranged["items"])
+    assert client.get("/api/jobs", params={"max_salary": -1}).status_code == 422
+
+    # 大小写不敏感自定义技能
+    rag_jobs = client.get("/api/jobs", params={"skill": "rag"}).json()
+    assert rag_jobs["total"] >= 1
+    assert any(job["title"] == "大模型应用工程师" for job in rag_jobs["items"])
+
+    # 求职类型：实习 vs 全职
+    interns = client.get("/api/jobs", params={"job_type": "实习"}).json()
+    fulltime = client.get("/api/jobs", params={"job_type": "全职"}).json()
+    assert interns["total"] >= 2
+    assert fulltime["total"] >= 1
+    assert interns["total"] + fulltime["total"] == full["total"]
+
+    # 组合多维筛选 + JSON / CSV 导出透传
+    params = {
+        "job_type": "全职",
+        "min_salary": 10,
+        "max_salary": 20,
+        "experience": "3-5年",
+        "education": "本科",
+        "company_scale": "100-499人",
+        "active_status": "刚刚活跃",
+        "skill": "python",
+    }
+    filtered = client.get("/api/jobs", params=params).json()
+    assert filtered["total"] == 1
+    assert filtered["items"][0]["title"] == "大模型应用工程师"
+
+    json_export = client.get("/api/jobs/export", params={**params, "format": "json"})
+    assert json_export.status_code == 200
+    assert [item["title"] for item in json_export.json()] == ["大模型应用工程师"]
+
+    csv_export = client.get("/api/jobs/export", params={**params, "format": "csv"})
+    assert csv_export.status_code == 200
+    rows = list(csv.DictReader(io.StringIO(csv_export.content.decode("utf-8-sig"))))
+    assert [row["岗位"] for row in rows] == ["大模型应用工程师"]
+
+
 def test_local_config_key_mask_keep_clear_and_persist(root):
     key = "sk-0123456789abcd"
     with TestClient(create_app(root=root, public_demo=False)) as client:

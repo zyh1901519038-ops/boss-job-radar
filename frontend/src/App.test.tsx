@@ -101,6 +101,10 @@ const BASE_JOBS: JobList = {
   total: 2,
   available_skills: ['Python', 'RAG', 'LangChain', '数据分析'],
   available_cities: ['成都'],
+  available_experiences: ['3-5年', '在校生'],
+  available_educations: ['本科'],
+  available_scales: ['20-99人', '100-499人'],
+  available_active_statuses: ['刚刚活跃', '今日活跃'],
   items: [
     {
       job_key: 'job_key_001',
@@ -563,6 +567,83 @@ describe('BOSS 岗位智能监控雷达前端控制台', () => {
       );
       expect(putCall).toBeTruthy();
       expect(JSON.parse(String(putCall?.[1]?.body)).city).toBe('长宁县');
+    });
+  });
+
+  it('16. 支持选择自定义月薪区间筛选并透传至查询接口与 CSV/JSON 导出链接', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    await screen.findByText('大模型应用工程师');
+
+    await user.selectOptions(screen.getByLabelText('最低月薪筛选'), '__custom__');
+
+    const minInput = screen.getByLabelText('自定义最低月薪');
+    const maxInput = screen.getByLabelText('自定义最高月薪');
+    await user.type(minInput, '6');
+    await user.type(maxInput, '15');
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('min_salary=6'),
+        expect.any(Object)
+      );
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('max_salary=15'),
+        expect.any(Object)
+      );
+      const csvLink = screen.getByRole('link', { name: /导出 CSV/ });
+      const jsonLink = screen.getByRole('link', { name: /导出 JSON/ });
+      expect(csvLink).toHaveAttribute('href', expect.stringContaining('min_salary=6'));
+      expect(csvLink).toHaveAttribute('href', expect.stringContaining('max_salary=15'));
+      expect(jsonLink).toHaveAttribute('href', expect.stringContaining('min_salary=6'));
+      expect(jsonLink).toHaveAttribute('href', expect.stringContaining('max_salary=15'));
+    });
+
+    await user.click(screen.getByLabelText('清除自定义月薪'));
+    expect(screen.queryByLabelText('自定义最低月薪')).not.toBeInTheDocument();
+  });
+
+  it('17. 支持 BOSS 风格多维筛选（求职类型/经验/学历/规模/活跃度/自定义技能）与一键清空筛选', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    await screen.findByText('大模型应用工程师');
+
+    await user.selectOptions(screen.getByLabelText('求职类型筛选'), '全职');
+    await user.selectOptions(screen.getByLabelText('工作经验筛选'), '3-5年');
+    await user.selectOptions(screen.getByLabelText('学历要求筛选'), '本科');
+    await user.selectOptions(screen.getByLabelText('公司规模筛选'), '100-499人');
+    await user.selectOptions(screen.getByLabelText('HR 活跃度筛选'), '刚刚活跃');
+    await user.selectOptions(screen.getByLabelText('技能标签筛选'), '__custom__');
+
+    const customSkillInput = screen.getByLabelText('自定义技能输入');
+    await user.type(customSkillInput, 'FastAPI');
+
+    await waitFor(() => {
+      const csvLink = screen.getByRole('link', { name: /导出 CSV/ });
+      const href = csvLink.getAttribute('href') ?? '';
+      expect(href).toContain('job_type=%E5%85%A8%E8%81%8C');
+      expect(href).toContain('experience=3-5%E5%B9%B4');
+      expect(href).toContain('education=%E6%9C%AC%E7%A7%91');
+      expect(href).toContain('company_scale=100-499%E4%BA%BA');
+      expect(href).toContain('active_status=%E5%88%9A%E5%88%9A%E6%B4%BB%E8%B7%83');
+      expect(href).toContain('skill=FastAPI');
+    });
+
+    await user.click(screen.getByRole('button', { name: /清空筛选/ }));
+
+    await waitFor(() => {
+      expect(screen.queryByLabelText('自定义技能输入')).not.toBeInTheDocument();
+      const csvLink = screen.getByRole('link', { name: /导出 CSV/ });
+      const href = csvLink.getAttribute('href') ?? '';
+      expect(href).not.toContain('job_type=');
+      expect(href).not.toContain('education=');
+      expect(href).not.toContain('skill=');
     });
   });
 });

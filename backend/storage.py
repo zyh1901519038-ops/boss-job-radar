@@ -128,11 +128,52 @@ class Storage:
             items=items,
             available_skills=sorted({skill for job in all_jobs for skill in job.ai_skills}),
             available_cities=sorted({job.city for job in all_jobs}),
+            available_experiences=sorted({job.experience for job in all_jobs if job.experience}),
+            available_educations=sorted({job.education for job in all_jobs if job.education}),
+            available_scales=sorted({job.company_scale for job in all_jobs if job.company_scale}),
+            available_active_statuses=sorted(
+                {job.active_status for job in all_jobs if job.active_status}
+            ),
         )
+
+    @staticmethod
+    def _is_intern(job: JobDetail) -> bool:
+        return (
+            "实习" in job.title
+            or "元/天" in job.raw_salary
+            or "实习" in job.experience
+            or "在校" in job.experience
+        )
+
+    @staticmethod
+    def _matches_experience(job_experience: str, expected: str) -> bool:
+        term = expected.strip()
+        if not term:
+            return True
+        if term in {"在校·应届", "在校/应届"}:
+            return any(kw in job_experience for kw in ("在校", "应届", "实习"))
+        return term.casefold() in job_experience.casefold()
+
+    @staticmethod
+    def _matches_scale(job_scale: str, expected: str) -> bool:
+        term = expected.strip()
+        if not term:
+            return True
+        if term == "1000人以上":
+            return "1000" in job_scale
+        return term.casefold() in job_scale.casefold()
 
     @staticmethod
     def _matches(job: JobDetail, filters: JobFilters) -> bool:
         query_fields = [job.title, job.company, job.district, *job.raw_tags, *job.ai_skills]
+        skill_term = filters.skill.strip().casefold() if filters.skill else ""
+        job_type = filters.job_type.strip() if filters.job_type else ""
+        if job_type == "实习" and not Storage._is_intern(job):
+            return False
+        if job_type == "全职" and Storage._is_intern(job):
+            return False
+        education = filters.education.strip().casefold() if filters.education else ""
+        active_status = filters.active_status.strip().casefold() if filters.active_status else ""
         return (
             (
                 not filters.q
@@ -145,8 +186,22 @@ class Storage:
                 or (job.salary_min_k is not None and job.salary_min_k >= filters.min_salary)
             )
             and (
-                not filters.skill
-                or filters.skill.casefold() in {skill.casefold() for skill in job.ai_skills}
+                filters.max_salary is None
+                or (job.salary_min_k is not None and job.salary_min_k <= filters.max_salary)
+            )
+            and (
+                not filters.experience
+                or Storage._matches_experience(job.experience, filters.experience)
+            )
+            and (not education or education in job.education.casefold())
+            and (
+                not filters.company_scale
+                or Storage._matches_scale(job.company_scale, filters.company_scale)
+            )
+            and (not active_status or active_status in job.active_status.casefold())
+            and (
+                not skill_term
+                or any(skill_term in tag.casefold() for tag in (*job.ai_skills, *job.raw_tags))
             )
             and (not filters.clean_mode or filters.clean_mode == job.clean_mode)
         )

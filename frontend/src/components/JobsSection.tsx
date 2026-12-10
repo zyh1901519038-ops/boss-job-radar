@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -20,6 +21,10 @@ interface JobsSectionProps {
   onSelectJob: (job: JobItem) => void;
 }
 
+const CUSTOM_OPTION = '__custom__';
+
+const JOB_TYPE_OPTIONS = ['全职', '实习'];
+
 const MIN_SALARY_OPTIONS: { label: string; value: number | undefined }[] = [
   { label: '月薪不限', value: undefined },
   { label: '≥ 3K（实习/入门）', value: 3 },
@@ -35,11 +40,47 @@ const MIN_SALARY_OPTIONS: { label: string; value: number | undefined }[] = [
   { label: '≥ 40K', value: 40 },
 ];
 
+const PRESET_SALARY_VALUES = new Set(
+  MIN_SALARY_OPTIONS.map((opt) => opt.value).filter((v): v is number => v !== undefined)
+);
+
+const DEFAULT_EXPERIENCES = ['在校·应届', '1年以内', '1-3年', '3-5年', '5-10年', '经验不限'];
+const DEFAULT_EDUCATIONS = ['大专', '本科', '硕士', '博士', '学历不限'];
+const DEFAULT_SCALES = [
+  '0-20人',
+  '20-99人',
+  '100-499人',
+  '500-999人',
+  '1000-9999人',
+  '10000人以上',
+];
+const DEFAULT_ACTIVE_STATUSES = ['刚刚活跃', '今日活跃', '3日内活跃', '本周活跃'];
+
 const SORT_OPTIONS: { label: string; value: JobSort }[] = [
   { label: '最新发现', value: 'newest' },
   { label: '薪资降序', value: 'salary_desc' },
   { label: '薪资升序', value: 'salary_asc' },
 ];
+
+function mergeOptions(defaults: string[], extras?: string[]): string[] {
+  const seen = new Set(defaults);
+  const merged = [...defaults];
+  for (const item of extras ?? []) {
+    if (item && !seen.has(item)) {
+      seen.add(item);
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
+function parseSalaryInput(raw: string): number | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num < 0) return undefined;
+  return num;
+}
 
 function formatStandardSalary(job: JobItem): string {
   if (job.salary_min_k === null || job.salary_max_k === null) {
@@ -51,6 +92,9 @@ function formatStandardSalary(job: JobItem): string {
   return `${job.salary_min_k.toFixed(1)}–${job.salary_max_k.toFixed(1)}K`;
 }
 
+const SELECT_CLS =
+  'whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15';
+
 export function JobsSection({
   jobList,
   filters,
@@ -59,20 +103,56 @@ export function JobsSection({
   onChangeFilters,
   onSelectJob,
 }: JobsSectionProps) {
+  const [customSalaryMode, setCustomSalaryMode] = useState(false);
+  const [customSkillMode, setCustomSkillMode] = useState(false);
+
   const items = jobList?.items ?? [];
   const total = jobList?.total ?? 0;
   const availableSkills = jobList?.available_skills ?? [];
+  const experienceOptions = mergeOptions(DEFAULT_EXPERIENCES, jobList?.available_experiences);
+  const educationOptions = mergeOptions(DEFAULT_EDUCATIONS, jobList?.available_educations);
+  const scaleOptions = mergeOptions(DEFAULT_SCALES, jobList?.available_scales);
+  const activeStatusOptions = mergeOptions(
+    DEFAULT_ACTIVE_STATUSES,
+    jobList?.available_active_statuses
+  );
   const displayCity = filters.city || targetCity || '全国';
+
+  const isCustomSalaryActive =
+    customSalaryMode ||
+    filters.max_salary !== undefined ||
+    (filters.min_salary !== undefined && !PRESET_SALARY_VALUES.has(filters.min_salary));
+
+  const isCustomSkillActive =
+    customSkillMode || Boolean(filters.skill && !availableSkills.includes(filters.skill));
+
+  const salarySelectValue = isCustomSalaryActive
+    ? CUSTOM_OPTION
+    : filters.min_salary !== undefined
+      ? String(filters.min_salary)
+      : '';
+
+  const skillSelectValue = isCustomSkillActive ? CUSTOM_OPTION : (filters.skill ?? '');
 
   const hasActiveFilters = Boolean(
     filters.q ||
       filters.new_only ||
       filters.min_salary !== undefined ||
+      filters.max_salary !== undefined ||
+      filters.job_type ||
+      filters.experience ||
+      filters.education ||
+      filters.company_scale ||
+      filters.active_status ||
       filters.skill ||
-      filters.clean_mode
+      filters.clean_mode ||
+      customSalaryMode ||
+      customSkillMode
   );
 
   const resetFilters = () => {
+    setCustomSalaryMode(false);
+    setCustomSkillMode(false);
     onChangeFilters({ sort: filters.sort ?? 'newest' });
   };
 
@@ -85,163 +165,373 @@ export function JobsSection({
       <div className="border-b border-slate-200 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="whitespace-nowrap text-sm font-semibold text-slate-900">
               监控岗位清单（{displayCity}）
             </h2>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-medium text-slate-700 tabular-nums">
+            <span className="whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-medium text-slate-700 tabular-nums">
               共 {total} 条
             </span>
           </div>
+        </div>
+
+        {/* Row 1: Primary Search & Actions */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+            {/* Keyword Search */}
+            <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={filters.q ?? ''}
+                onChange={(e) =>
+                  onChangeFilters({ ...filters, q: e.target.value || undefined })
+                }
+                placeholder="搜索岗位、公司、区域或技能…"
+                aria-label="搜索岗位"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50/50 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+              />
+            </div>
+
+            {/* New Today Toggle */}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(filters.new_only)}
+              onClick={() =>
+                onChangeFilters({ ...filters, new_only: !filters.new_only })
+              }
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                filters.new_only
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Sparkles
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  filters.new_only ? 'text-emerald-600' : 'text-slate-400'
+                }`}
+              />
+              仅看今日新增
+            </button>
+
+            {/* Sort Select */}
+            <select
+              aria-label="排序方式"
+              value={filters.sort ?? 'newest'}
+              onChange={(e) =>
+                onChangeFilters({
+                  ...filters,
+                  sort: e.target.value as JobSort,
+                })
+              }
+              className={SELECT_CLS}
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  排序：{opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
+              >
+                <X className="h-3.5 w-3.5 shrink-0" />
+                清空筛选
+              </button>
+            )}
             <a
               href={getExportUrl(filters, 'csv')}
               download="jobs.csv"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
             >
-              <ArrowDownToLine className="h-3.5 w-3.5 text-slate-500" />
+              <ArrowDownToLine className="h-3.5 w-3.5 shrink-0 text-slate-500" />
               导出 CSV
             </a>
             <a
               href={getExportUrl(filters, 'json')}
               download="jobs.json"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
             >
-              <ArrowDownToLine className="h-3.5 w-3.5 text-slate-500" />
+              <ArrowDownToLine className="h-3.5 w-3.5 shrink-0 text-slate-500" />
               导出 JSON
             </a>
           </div>
         </div>
 
-        {/* Search & Controls */}
-        <div className="mt-3 flex flex-wrap items-center gap-2.5">
-          {/* Keyword Search */}
-          <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={filters.q ?? ''}
-              onChange={(e) =>
-                onChangeFilters({ ...filters, q: e.target.value || undefined })
-              }
-              placeholder="搜索岗位、公司、区域或技能…"
-              aria-label="搜索岗位"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
-            />
-          </div>
-
-          {/* New Today Toggle */}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={Boolean(filters.new_only)}
-            onClick={() =>
-              onChangeFilters({ ...filters, new_only: !filters.new_only })
-            }
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-              filters.new_only
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            <Sparkles
-              className={`h-3.5 w-3.5 ${
-                filters.new_only ? 'text-emerald-600' : 'text-slate-400'
-              }`}
-            />
-            仅看今日新增
-          </button>
-
-          {/* Min Salary Select */}
-          <div className="inline-flex items-center gap-1.5">
+        {/* Row 2: BOSS-style Multi-dimensional Filter Bar */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/70 p-2">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-1 text-[11px] font-medium text-slate-500">
             <Filter className="h-3.5 w-3.5 text-slate-400" />
+            多维筛选
+          </span>
+
+          {/* Job Type */}
+          <select
+            aria-label="求职类型筛选"
+            value={filters.job_type ?? ''}
+            onChange={(e) =>
+              onChangeFilters({
+                ...filters,
+                job_type: e.target.value || undefined,
+              })
+            }
+            className={SELECT_CLS}
+          >
+            <option value="">求职类型：不限</option>
+            {JOB_TYPE_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+
+          {/* Salary Select + Custom Range */}
+          <div className="inline-flex flex-wrap items-center gap-1.5">
             <select
               aria-label="最低月薪筛选"
-              value={filters.min_salary ?? ''}
-              onChange={(e) =>
+              value={salarySelectValue}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === CUSTOM_OPTION) {
+                  setCustomSalaryMode(true);
+                  return;
+                }
+                setCustomSalaryMode(false);
                 onChangeFilters({
                   ...filters,
-                  min_salary: e.target.value ? Number(e.target.value) : undefined,
-                })
-              }
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+                  min_salary: val ? Number(val) : undefined,
+                  max_salary: undefined,
+                });
+              }}
+              className={SELECT_CLS}
             >
               {MIN_SALARY_OPTIONS.map((opt) => (
                 <option key={opt.label} value={opt.value ?? ''}>
                   {opt.label}
                 </option>
               ))}
+              <option value={CUSTOM_OPTION}>自定义区间…</option>
             </select>
+
+            {isCustomSalaryActive && (
+              <div className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2 py-1 text-xs">
+                <input
+                  type="number"
+                  min={0}
+                  step="1"
+                  aria-label="自定义最低月薪"
+                  placeholder="最低"
+                  value={filters.min_salary ?? ''}
+                  onChange={(e) =>
+                    onChangeFilters({
+                      ...filters,
+                      min_salary: parseSalaryInput(e.target.value),
+                    })
+                  }
+                  className="w-14 bg-transparent text-center font-mono text-xs text-slate-800 tabular-nums placeholder:text-slate-400 focus:outline-none"
+                />
+                <span className="text-slate-400">–</span>
+                <input
+                  type="number"
+                  min={0}
+                  step="1"
+                  aria-label="自定义最高月薪"
+                  placeholder="最高"
+                  value={filters.max_salary ?? ''}
+                  onChange={(e) =>
+                    onChangeFilters({
+                      ...filters,
+                      max_salary: parseSalaryInput(e.target.value),
+                    })
+                  }
+                  className="w-14 bg-transparent text-center font-mono text-xs text-slate-800 tabular-nums placeholder:text-slate-400 focus:outline-none"
+                />
+                <span className="whitespace-nowrap font-mono text-[11px] text-slate-500">K</span>
+                <button
+                  type="button"
+                  aria-label="清除自定义月薪"
+                  onClick={() => {
+                    setCustomSalaryMode(false);
+                    onChangeFilters({
+                      ...filters,
+                      min_salary: undefined,
+                      max_salary: undefined,
+                    });
+                  }}
+                  className="ml-0.5 inline-flex items-center justify-center rounded p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Skill Tag Select */}
+          {/* Experience */}
           <select
-            aria-label="技能标签筛选"
-            value={filters.skill ?? ''}
+            aria-label="工作经验筛选"
+            value={filters.experience ?? ''}
             onChange={(e) =>
               onChangeFilters({
                 ...filters,
-                skill: e.target.value || undefined,
+                experience: e.target.value || undefined,
               })
             }
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+            className={SELECT_CLS}
           >
-            <option value="">全部技能标签</option>
-            {availableSkills.map((skill) => (
-              <option key={skill} value={skill}>
-                {skill}
+            <option value="">工作经验：不限</option>
+            {experienceOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
               </option>
             ))}
           </select>
 
-          {/* Sort Select */}
+          {/* Education */}
           <select
-            aria-label="排序方式"
-            value={filters.sort ?? 'newest'}
+            aria-label="学历要求筛选"
+            value={filters.education ?? ''}
             onChange={(e) =>
               onChangeFilters({
                 ...filters,
-                sort: e.target.value as JobSort,
+                education: e.target.value || undefined,
               })
             }
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+            className={SELECT_CLS}
           >
-            {SORT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                排序：{opt.label}
+            <option value="">学历要求：不限</option>
+            {educationOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
               </option>
             ))}
           </select>
 
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+          {/* Company Scale */}
+          <select
+            aria-label="公司规模筛选"
+            value={filters.company_scale ?? ''}
+            onChange={(e) =>
+              onChangeFilters({
+                ...filters,
+                company_scale: e.target.value || undefined,
+              })
+            }
+            className={SELECT_CLS}
+          >
+            <option value="">公司规模：不限</option>
+            {scaleOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+
+          {/* HR Active Status */}
+          <select
+            aria-label="HR 活跃度筛选"
+            value={filters.active_status ?? ''}
+            onChange={(e) =>
+              onChangeFilters({
+                ...filters,
+                active_status: e.target.value || undefined,
+              })
+            }
+            className={SELECT_CLS}
+          >
+            <option value="">HR 活跃度：不限</option>
+            {activeStatusOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+
+          {/* Skill Tag Select + Custom Skill Input */}
+          <div className="inline-flex flex-wrap items-center gap-1.5">
+            <select
+              aria-label="技能标签筛选"
+              value={skillSelectValue}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === CUSTOM_OPTION) {
+                  setCustomSkillMode(true);
+                  if (filters.skill && availableSkills.includes(filters.skill)) {
+                    onChangeFilters({ ...filters, skill: undefined });
+                  }
+                  return;
+                }
+                setCustomSkillMode(false);
+                onChangeFilters({
+                  ...filters,
+                  skill: val || undefined,
+                });
+              }}
+              className={SELECT_CLS}
             >
-              <X className="h-3.5 w-3.5" />
-              清空筛选
-            </button>
-          )}
+              <option value="">全部技能标签</option>
+              {availableSkills.map((skill) => (
+                <option key={skill} value={skill}>
+                  {skill}
+                </option>
+              ))}
+              <option value={CUSTOM_OPTION}>自定义技能…</option>
+            </select>
+
+            {isCustomSkillActive && (
+              <div className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2 py-1 text-xs">
+                <input
+                  type="text"
+                  aria-label="自定义技能输入"
+                  placeholder="如 FastAPI、C++…"
+                  value={filters.skill ?? ''}
+                  onChange={(e) =>
+                    onChangeFilters({
+                      ...filters,
+                      skill: e.target.value || undefined,
+                    })
+                  }
+                  className="w-28 bg-transparent text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  aria-label="清除自定义技能"
+                  onClick={() => {
+                    setCustomSkillMode(false);
+                    onChangeFilters({ ...filters, skill: undefined });
+                  }}
+                  className="inline-flex items-center justify-center rounded p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Quick Skill Pills */}
+        {/* Row 3: Quick Skill Pills */}
         {availableSkills.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-slate-400">热门技能快筛：</span>
+            <span className="whitespace-nowrap text-[11px] text-slate-400">热门技能快筛：</span>
             {availableSkills.slice(0, 10).map((skill) => {
-              const active = filters.skill === skill;
+              const active = !isCustomSkillActive && filters.skill === skill;
               return (
                 <button
                   key={skill}
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    setCustomSkillMode(false);
                     onChangeFilters({
                       ...filters,
                       skill: active ? undefined : skill,
-                    })
-                  }
-                  className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                    });
+                  }}
+                  className={`whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
                     active
                       ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
                       : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white'
