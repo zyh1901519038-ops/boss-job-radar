@@ -15,7 +15,7 @@ const BASE_RUN: WorkflowRun = {
   run_id: 'run001abcdef1234',
   trigger_type: 'manual_demo',
   status: 'degraded',
-  city: '成都',
+  city: '全国',
   keyword: 'AI 应用',
   started_at: '2026-12-10 09:00:00',
   finished_at: '2026-12-10 09:00:01',
@@ -32,14 +32,14 @@ const BASE_RUN: WorkflowRun = {
       name: '触发与参数校验',
       status: 'success',
       duration_ms: 4,
-      detail: '已校验城市和关键词：成都 · AI 应用。',
+      detail: '已校验城市和关键词：全国 · AI 应用。',
     },
     {
       step_id: 2,
       name: '采集或接入演示样本',
       status: 'success',
       duration_ms: 15,
-      detail: '已接入 10 条成都演示样本。',
+      detail: '已接入 10 条基准演示样本。',
     },
     {
       step_id: 3,
@@ -82,7 +82,7 @@ const OLDER_RUN: WorkflowRun = {
 
 const BASE_OVERVIEW: Overview = {
   public_demo_mode: true,
-  city: '成都',
+  city: '全国',
   keyword: 'AI 应用',
   total_jobs: 10,
   new_today_count: 3,
@@ -114,7 +114,8 @@ const BASE_JOBS: JobList = {
       education: '本科',
       company_scale: '100-499人',
       raw_tags: ['Python', 'RAG', 'LangChain'],
-      source_url: 'https://www.zhipin.com/chengdu/',
+      source_url:
+        'https://www.zhipin.com/web/geek/job?query=%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%BA%94%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100',
       salary_min_k: 17.5,
       salary_max_k: 29.2,
       salary_months: 14,
@@ -139,7 +140,8 @@ const BASE_JOBS: JobList = {
       education: '本科',
       company_scale: '20-99人',
       raw_tags: ['用户调研', '内容运营', '数据分析'],
-      source_url: 'https://www.zhipin.com/chengdu/',
+      source_url:
+        'https://www.zhipin.com/web/geek/job?query=%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%BA%94%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100',
       salary_min_k: 4.4,
       salary_max_k: 6.6,
       salary_months: 12,
@@ -166,8 +168,8 @@ const JOB_DETAIL: JobDetail = {
 };
 
 const BASE_CONFIG: ConfigView = {
-  city: '成都',
-  city_code: '101270100',
+  city: '全国',
+  city_code: '100010000',
   keyword: 'AI 应用',
   schedule_time: '09:00',
   schedule_enabled: true,
@@ -176,13 +178,13 @@ const BASE_CONFIG: ConfigView = {
   has_api_key: true,
   llm_model: 'gpt-4o-mini',
   max_items: 20,
-  supported_cities: ['全国', '成都', '北京', '上海', '深圳', '广州', '杭州', '武汉'],
+  supported_cities: ['全国', '北京', '上海', '深圳', '广州', '杭州', '成都', '武汉', '宜宾'],
 };
 
 const PRD_DOC: PrdDocument = {
   title: '产品需求文档',
   content:
-    '# BOSS 直聘岗位智能监控工作流（支持全国多城 · 默认四川成都） PRD\n\n## 第一章 项目背景\n\n支持全国多城切换与默认四川成都的招聘情报监控。\n\n| 字段 | 说明 |\n| --- | --- |\n| `job_key` | 去重唯一键 |\n',
+    '# BOSS 直聘岗位智能监控工作流（支持全国多城与 100+ 地级市） PRD\n\n## 第一章 项目背景\n\n支持全国及 100+ 地级市一键切换的招聘情报监控。\n\n| 字段 | 说明 |\n| --- | --- |\n| `job_key` | 去重唯一键 |\n',
 };
 
 function mockJson(data: unknown, status = 200): Response {
@@ -266,8 +268,8 @@ describe('BOSS 岗位智能监控雷达前端控制台', () => {
 
     expect(await screen.findByText('BOSS 岗位智能监控雷达')).toBeInTheDocument();
     expect(screen.getByText('公网演示模式')).toBeInTheDocument();
-    expect(screen.getByText('监控目标：成都 · AI 应用')).toBeInTheDocument();
-    expect(screen.getByText('监控岗位清单（成都）')).toBeInTheDocument();
+    expect(screen.getByText('监控目标：全国 · AI 应用')).toBeInTheDocument();
+    expect(screen.getByText('监控岗位清单（全国）')).toBeInTheDocument();
     expect(screen.getByText('13.5K – 21.8K')).toBeInTheDocument();
     expect(screen.getByText('+3 增量')).toBeInTheDocument();
     expect(screen.getByText('每日 09:00')).toBeInTheDocument();
@@ -323,6 +325,13 @@ describe('BOSS 岗位智能监控雷达前端控制台', () => {
     expect(screen.getByText('17.5–29.2K')).toBeInTheDocument();
     expect(screen.getByText('含14薪折算')).toBeInTheDocument();
     expect(screen.getByText('按22天日薪折算')).toBeInTheDocument();
+    const goLinks = screen.getAllByRole('link', { name: /前往岗位/ });
+    expect(goLinks[0]).toHaveAttribute(
+      'href',
+      'https://www.zhipin.com/web/geek/job?query=%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%BA%94%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100'
+    );
+    expect(goLinks[0]).toHaveAttribute('target', '_blank');
+    expect(goLinks[0]).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('6. 关键词搜索与仅看今日新增开关透传正确查询参数', async () => {
@@ -389,6 +398,13 @@ describe('BOSS 岗位智能监控雷达前端控制台', () => {
       within(dialog).getByText('负责企业知识库问答、向量检索和模型评估。')
     ).toBeInTheDocument();
     expect(within(dialog).getByText('job_key_001')).toBeInTheDocument();
+    const bossLink = within(dialog).getByRole('link', { name: /前往 BOSS 岗位页/ });
+    expect(bossLink).toHaveAttribute(
+      'href',
+      'https://www.zhipin.com/web/geek/job?query=%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%BA%94%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100'
+    );
+    expect(bossLink).toHaveAttribute('target', '_blank');
+    expect(bossLink).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('9. 任务配置抽屉展示脱敏 API Key 并支持清空 Key 提交', async () => {
@@ -402,7 +418,10 @@ describe('BOSS 岗位智能监控雷达前端控制台', () => {
     await user.click(screen.getByRole('button', { name: /任务配置/ }));
     const dialog = await screen.findByRole('dialog', { name: '任务配置抽屉' });
 
-    expect(within(dialog).getByText(/默认四川成都，支持一键切换全国或任意城市/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/支持全国及 9 个主要城市\/地级市一键搜索选择/)
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('✓ 已匹配内置城市：全国')).toBeInTheDocument();
     expect(within(dialog).getByText(/sk-\*\*\*\*9876/)).toBeInTheDocument();
     const clearCheckbox = within(dialog).getByLabelText(/清空已保存的 API Key/);
     await user.click(clearCheckbox);
@@ -431,7 +450,7 @@ describe('BOSS 岗位智能监控雷达前端控制台', () => {
     await user.click(screen.getByRole('button', { name: /需求文档与复盘/ }));
     const dialog = await screen.findByRole('dialog', { name: '需求文档与技术复盘' });
     expect(
-      within(dialog).getByText('BOSS 直聘岗位智能监控工作流（支持全国多城 · 默认四川成都） PRD')
+      within(dialog).getByText('BOSS 直聘岗位智能监控工作流（支持全国多城与 100+ 地级市） PRD')
     ).toBeInTheDocument();
     expect(within(dialog).getByText('第一章 项目背景')).toBeInTheDocument();
     expect(within(dialog).getByText('去重唯一键')).toBeInTheDocument();
@@ -514,20 +533,28 @@ describe('BOSS 岗位智能监控雷达前端控制台', () => {
     });
   });
 
-  it('15. 支持全国目标动态展示并在配置抽屉中一键切换全国', async () => {
+  it('15. 支持内置地级市（如宜宾）与自定义区县实时提示并提交保存', async () => {
     const user = userEvent.setup();
-    const fetchMock = createFetchMock({
-      overview: { ...BASE_OVERVIEW, city: '全国' },
-    });
+    const fetchMock = createFetchMock();
     vi.stubGlobal('fetch', fetchMock);
 
     render(<App />);
     expect(await screen.findByText('监控目标：全国 · AI 应用')).toBeInTheDocument();
-    expect(screen.getByText('监控岗位清单（全国）')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /任务配置/ }));
     const dialog = await screen.findByRole('dialog', { name: '任务配置抽屉' });
-    await user.click(within(dialog).getByRole('button', { name: '全国' }));
+    const cityInput = within(dialog).getByLabelText('目标城市');
+
+    await user.clear(cityInput);
+    await user.type(cityInput, '宜宾');
+    expect(within(dialog).getByText('✓ 已匹配内置城市：宜宾')).toBeInTheDocument();
+
+    await user.clear(cityInput);
+    await user.type(cityInput, '长宁县');
+    expect(
+      within(dialog).getByText('✓ 支持自定义地区「长宁县」：保存后将自动采用全国编码联合检索')
+    ).toBeInTheDocument();
+
     await user.click(within(dialog).getByRole('button', { name: /保存配置/ }));
 
     await waitFor(() => {
@@ -535,7 +562,7 @@ describe('BOSS 岗位智能监控雷达前端控制台', () => {
         ([url, init]) => url === '/api/config' && init?.method === 'PUT'
       );
       expect(putCall).toBeTruthy();
-      expect(JSON.parse(String(putCall?.[1]?.body)).city).toBe('全国');
+      expect(JSON.parse(String(putCall?.[1]?.body)).city).toBe('长宁县');
     });
   });
 });

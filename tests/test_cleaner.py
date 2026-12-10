@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from backend.cleaner import clean_job, job_key, parse_salary
-from backend.config import Settings
+from backend.config import Settings, resolve_job_url
 from backend.models import RawJob
 
 
@@ -121,3 +121,27 @@ def test_live_key_ignores_tracking_query(raw_job):
     second = first.model_copy(update={"source_url": first.source_url.replace("a=1", "a=2")})
     assert job_key(first, "live") == job_key(second, "live")
     assert job_key(first, "live") != job_key(first, "demo")
+
+
+def test_resolve_job_url_detail_and_search_fallback(raw_job):
+    assert (
+        resolve_job_url("/job_detail/xyz123.html?ka=list", "大模型工程师", "成都")
+        == "https://www.zhipin.com/job_detail/xyz123.html?ka=list"
+    )
+    assert (
+        resolve_job_url("https://www.zhipin.com/job_detail/xyz123.html", "大模型工程师", "成都")
+        == "https://www.zhipin.com/job_detail/xyz123.html"
+    )
+    yibin_url = resolve_job_url("https://www.zhipin.com/chengdu/", "AI 工程师", "宜宾")
+    assert yibin_url == "https://www.zhipin.com/web/geek/job?query=AI+%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101271101"
+    county_url = resolve_job_url("", "AI 应用", "长宁县")
+    assert "city=100010000" in county_url
+    assert "%E9%95%BF%E5%AE%81%E5%8E%BF" in county_url
+
+    cleaned = clean_with_mock(
+        raw_job.model_copy(update={"source_url": "https://www.zhipin.com/chengdu/"}),
+        lambda _: pytest.fail("无 Key 时不应请求 LLM"),
+        key="",
+    )
+    assert cleaned.source_url.startswith("https://www.zhipin.com/web/geek/job?")
+    assert "city=101270100" in cleaned.source_url

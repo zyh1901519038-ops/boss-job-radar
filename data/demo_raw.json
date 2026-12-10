@@ -15,7 +15,7 @@
         "RAG",
         "LangChain"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%BA%94%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100",
       "description": "负责企业知识库问答、向量检索和模型评估。"
     },
     {
@@ -33,7 +33,7 @@
         "内容运营",
         "数据分析"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=AI+%E4%BA%A7%E5%93%81%E8%BF%90%E8%90%A5%E5%AE%9E%E4%B9%A0%E7%94%9F&city=101270100",
       "description": "参与智能客服产品的用户访谈和运营数据复盘。"
     },
     {
@@ -51,7 +51,7 @@
         "SQL",
         "智能客服"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=%E6%99%BA%E8%83%BD%E5%AE%A2%E6%9C%8D%E5%AE%9E%E6%96%BD%E9%A1%BE%E9%97%AE&city=101270100",
       "description": "负责客户环境部署、知识库配置及上线培训。"
     },
     {
@@ -69,7 +69,7 @@
         "多模态",
         "模型评估"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=%E5%A4%9A%E6%A8%A1%E6%80%81%E7%AE%97%E6%B3%95%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100",
       "description": "迭代视觉问答模型并维护离线评测集。"
     },
     {
@@ -87,7 +87,7 @@
         "智能体",
         "需求分析"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=%E6%95%99%E8%82%B2%E6%99%BA%E8%83%BD%E4%BD%93%E4%BA%A7%E5%93%81%E7%BB%8F%E7%90%86&city=101270100",
       "description": "设计面向教师的备课智能体并跟进教学试点。"
     },
     {
@@ -105,7 +105,7 @@
         "质量检查",
         "数据治理"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=%E8%AF%AD%E9%9F%B3%E6%95%B0%E6%8D%AE%E6%A0%87%E6%B3%A8%E5%AE%9E%E4%B9%A0%E7%94%9F&city=101270100",
       "description": "标注川渝口音语音片段并检查转写质量。"
     },
     {
@@ -123,7 +123,7 @@
         "Kubernetes",
         "模型服务"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=AI+%E5%B9%B3%E5%8F%B0%E5%90%8E%E7%AB%AF%E8%B4%9F%E8%B4%A3%E4%BA%BA&city=101270100",
       "description": "搭建多租户模型服务，负责容量规划和可观测性。"
     },
     {
@@ -141,7 +141,7 @@
         "文档管理",
         "内容运营"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=%E7%9F%A5%E8%AF%86%E5%BA%93%E8%BF%90%E8%90%A5%E4%B8%93%E5%91%98&city=101270100",
       "description": "整理售后帮助文档，维护检索标签与内容质量。"
     },
     {
@@ -159,7 +159,7 @@
         "项目交付",
         "视觉检测"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=%E6%99%BA%E8%83%BD%E8%B4%A8%E6%A3%80%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100",
       "description": "面向制造企业完成缺陷检测方案验证和现场交付。"
     },
     {
@@ -177,7 +177,7 @@
         "工作流编排",
         "API 集成"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=AI+%E5%B7%A5%E4%BD%9C%E6%B5%81%E5%BC%80%E5%8F%91%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100",
       "description": "连接企业表单与知识库，开发自动化办公工作流。"
     },
     {
@@ -195,7 +195,7 @@
         "数据治理",
         "数据质量"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=%E6%95%B0%E6%8D%AE%E6%B2%BB%E7%90%86%E5%BC%80%E5%8F%91%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100",
       "description": "建设训练数据质量规则及数据血缘监控。"
     },
     {
@@ -213,7 +213,7 @@
         "测试设计",
         "Python"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=%E6%A8%A1%E5%9E%8B%E8%AF%84%E6%B5%8B%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100",
       "description": "建设模型回归评测集，分析回答准确率和覆盖率。"
     }
   ],
@@ -233,7 +233,7 @@
         "RAG",
         "数据脱敏"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=%E5%8C%BB%E7%96%97%E7%9F%A5%E8%AF%86%E5%BA%93%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100",
       "description": "维护医学术语库和面向内部人员的检索应用。"
     },
     {
@@ -251,7 +251,7 @@
         "项目实施",
         "API 集成"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=%E4%BC%81%E4%B8%9A%E6%99%BA%E8%83%BD%E4%BD%93%E5%AE%9E%E6%96%BD%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100",
       "description": "配置审批和客户服务智能体，组织上线验收。"
     },
     {
@@ -269,7 +269,7 @@
         "用户调研",
         "原型设计"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=AI+%E4%BA%A7%E5%93%81%E8%AE%BE%E8%AE%A1%E5%B8%88&city=101270100",
       "description": "设计生成式应用的对话体验和任务反馈流程。"
     },
     {
@@ -287,7 +287,7 @@
         "模型部署",
         "性能优化"
       ],
-      "source_url": "https://www.zhipin.com/chengdu/",
+      "source_url": "https://www.zhipin.com/web/geek/job?query=%E6%8E%A8%E7%90%86%E6%80%A7%E8%83%BD%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100",
       "description": "优化模型并发推理的吞吐量、延迟与显存占用。"
     }
   ]

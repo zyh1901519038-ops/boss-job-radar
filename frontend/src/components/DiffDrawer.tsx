@@ -237,15 +237,15 @@ export function DiffDrawer({ open, loading, job, error, onClose }: DiffDrawerPro
                     </div>
 
                     {job.source_url && (
-                      <div className="pt-1">
+                      <div className="pt-2">
                         <a
                           href={job.source_url}
                           target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-800"
+                          rel="noopener noreferrer"
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-700"
                         >
-                          查看来源链接
-                          <ExternalLink className="h-3 w-3" />
+                          前往 BOSS 岗位页
+                          <ExternalLink className="h-3.5 w-3.5" />
                         </a>
                       </div>
                     )}

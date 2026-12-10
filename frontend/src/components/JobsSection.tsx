@@ -2,6 +2,7 @@ import {
   ArrowDownToLine,
   ArrowRight,
   Columns2,
+  ExternalLink,
   Filter,
   Search,
   Sparkles,
@@ -53,7 +54,7 @@ export function JobsSection({
   const items = jobList?.items ?? [];
   const total = jobList?.total ?? 0;
   const availableSkills = jobList?.available_skills ?? [];
-  const displayCity = filters.city || targetCity || '成都';
+  const displayCity = filters.city || targetCity || '全国';
 
   const hasActiveFilters = Boolean(
     filters.q ||
@@ -371,17 +372,31 @@ export function JobsSection({
 
                   {/* Action */}
                   <td className="px-4 py-3.5 text-right align-top">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectJob(job);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
-                    >
-                      <Columns2 className="h-3.5 w-3.5" />
-                      清洗对比
-                    </button>
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      {job.source_url && (
+                        <a
+                          href={job.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-medium text-white shadow-sm transition hover:bg-indigo-700"
+                        >
+                          前往岗位
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectJob(job);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                      >
+                        <Columns2 className="h-3.5 w-3.5" />
+                        清洗对比
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))

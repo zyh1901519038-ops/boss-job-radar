@@ -3,9 +3,9 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
-from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.parse import urlencode, urlsplit
 
-from .config import CITY_CODES, NATIONWIDE_CITY_CODE, Settings
+from .config import CITY_CODES, NATIONWIDE_CITY_CODE, Settings, resolve_job_url
 from .models import RawJob
 
 if TYPE_CHECKING:
@@ -111,7 +111,9 @@ async def read_cards(page: "Page", settings: Settings) -> list[RawJob]:
             job_city = settings.city
             district = location.removeprefix(settings.city).lstrip("·•- ")
         link = card.locator('a[href*="/job_detail/"]').first
-        href = await link.get_attribute("href", timeout=2000) if await link.count() else None
+        if not await link.count():
+            link = card.locator("a.job-card-left, a.job-name").first
+        href = await link.get_attribute("href", timeout=2000) if await link.count() else ""
         criteria = await card.locator(".job-info .tag-list li").all_inner_texts()
         tags = await card.locator(".job-card-footer .tag-list li").all_inner_texts()
         company_parts = await card.locator(".company-tag-list li").all_inner_texts()
@@ -127,7 +129,7 @@ async def read_cards(page: "Page", settings: Settings) -> list[RawJob]:
                 education=criteria[1] if len(criteria) > 1 else "",
                 company_scale=company_parts[-1] if company_parts else "",
                 raw_tags=tags,
-                source_url=urljoin(SEARCH_URL, href) if href else "",
+                source_url=resolve_job_url(href or "", title, job_city),
             )
         )
     if not jobs and await cards.count():

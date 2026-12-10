@@ -318,7 +318,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-slate-200 bg-white/70 py-4 text-center text-[11px] text-slate-400">
-        BOSS 岗位智能监控雷达 · 支持全国多城切换与默认四川成都的 AI 自动化岗位情报工作台
+        BOSS 岗位智能监控雷达 · 支持全国多城切换的 AI 自动化岗位情报工作台
       </footer>
 
       <DiffDrawer

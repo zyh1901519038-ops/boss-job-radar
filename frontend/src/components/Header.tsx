@@ -50,7 +50,7 @@ export function Header({
   };
 
   const isPublic = overview?.public_demo_mode ?? true;
-  const targetCity = overview?.city ?? '成都';
+  const targetCity = overview?.city ?? '全国';
   const targetKeyword = overview?.keyword ?? 'AI 应用';
 
   return (
@@ -141,7 +141,7 @@ export function Header({
                   <div>
                     <div className="text-xs font-medium text-slate-900">标准演示演练</div>
                     <div className="text-[11px] text-slate-500">
-                      重跑成都基准样本并验证幂等去重
+                      重跑基准演示样本并验证幂等去重
                     </div>
                   </div>
                 </button>
@@ -155,7 +155,7 @@ export function Header({
                   <div>
                     <div className="text-xs font-medium text-slate-900">模拟增量新批次</div>
                     <div className="text-[11px] text-slate-500">
-                      注入新发现成都岗位并触发「今日新增」打标
+                      注入新发现演示岗位并触发「今日新增」打标
                     </div>
                   </div>
                 </button>

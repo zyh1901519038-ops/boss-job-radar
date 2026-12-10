@@ -116,7 +116,7 @@ class Workflow:
                 raw_payloads = self._demo(options)
             run.fetched_count = len(raw_payloads)
             source = "live" if live else "demo"
-            label = "公开职位卡片" if live else "成都演示样本"
+            label = "公开职位卡片" if live else "基准演示样本"
             complete("success", f"已接入 {len(raw_payloads)} 条{label}。")
 
             begin(2)

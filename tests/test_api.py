@@ -37,7 +37,7 @@ def test_health(client, route):
         "status": "ok",
         "version": "1.0.0",
         "public_demo_mode": True,
-        "city": "成都",
+        "city": "全国",
         "job_count": 12,
         "run_count": 1,
         "scheduler_running": True,
@@ -70,6 +70,9 @@ def test_jobs_filters_and_details(client):
     assert len(job["ai_skills"]) == 3
     assert "raw_payload" not in job
     assert body["available_cities"] == ["成都"]
+    assert job["source_url"].startswith("https://www.zhipin.com/web/geek/job?")
+    assert "city=101270100" in job["source_url"]
+    assert job["source_url"] != "https://www.zhipin.com/chengdu/"
     detail = client.get("/api/jobs/" + job["job_key"]).json()
     assert detail["raw_payload"]["description"].startswith("负责企业知识库")
     assert client.get("/api/jobs/不存在").status_code == 404
@@ -122,11 +125,11 @@ def test_local_config_key_mask_keep_clear_and_persist(root):
 
 def test_city_switch_nationwide_major_and_custom_fallback(client):
     cfg = client.get("/api/config").json()
-    assert cfg["city"] == "成都"
-    assert cfg["city_code"] == "101270100"
+    assert cfg["city"] == "全国"
+    assert cfg["city_code"] == NATIONWIDE_CITY_CODE == "100010000"
     assert "全国" in cfg["supported_cities"]
-    assert len(cfg["supported_cities"]) >= 36
-    for required in ("全国", "成都", "北京", "上海", "深圳", "广州", "杭州", "西安", "拉萨"):
+    assert len(cfg["supported_cities"]) >= 100
+    for required in ("全国", "成都", "北京", "上海", "深圳", "广州", "杭州", "西安", "拉萨", "宜宾", "绵阳"):
         assert required in cfg["supported_cities"]
 
     nationwide = client.put("/api/config", json={"city": "全国"})
@@ -139,24 +142,26 @@ def test_city_switch_nationwide_major_and_custom_fallback(client):
         ("北京", CITY_CODES["北京"]),
         ("深圳", CITY_CODES["深圳"]),
         ("拉萨", CITY_CODES["拉萨"]),
+        ("宜宾", "101271101"),
+        ("绵阳", "101270401"),
     ):
         resp = client.put("/api/config", json={"city": city})
         assert resp.status_code == 200
         assert resp.json()["city"] == city
         assert resp.json()["city_code"] == expected_code
 
-    custom = client.put("/api/config", json={"city": "绵阳", "keyword": "AI 应用"})
+    custom = client.put("/api/config", json={"city": "长宁县", "keyword": "AI 应用"})
     assert custom.status_code == 200
-    assert custom.json()["city"] == "绵阳"
+    assert custom.json()["city"] == "长宁县"
     assert custom.json()["city_code"] == "100010000"
 
-    params = build_search_params(Settings(city="绵阳", city_code="100010000", keyword="AI 应用"))
-    assert params == {"city": "100010000", "query": "绵阳 AI 应用"}
+    params = build_search_params(Settings(city="长宁县", city_code="100010000", keyword="AI 应用"))
+    assert params == {"city": "100010000", "query": "长宁县 AI 应用"}
 
     dedup_params = build_search_params(
-        Settings(city="绵阳", city_code="100010000", keyword="绵阳 Python")
+        Settings(city="长宁县", city_code="100010000", keyword="长宁县 Python")
     )
-    assert dedup_params == {"city": "100010000", "query": "绵阳 Python"}
+    assert dedup_params == {"city": "100010000", "query": "长宁县 Python"}
 
     nationwide_params = build_search_params(
         Settings(city="全国", city_code="100010000", keyword="AI 应用")
@@ -296,7 +301,7 @@ def test_live_polling_and_captcha_timeout(root, monkeypatch):
     release, collecting, saved = Event(), Event(), Event()
 
     async def blocked(settings, profile, on_waiting, on_resumed):
-        assert settings.city == "成都"
+        assert settings.city == "全国"
         assert profile == root / "data" / "browser_profile"
         on_waiting("请手动完成验证。")
         collecting.set()

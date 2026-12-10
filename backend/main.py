@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import (
     DEFAULT_LLM_URL,
+    NATIONWIDE_CITY_CODE,
     ROOT,
     Settings,
     apply_update,
@@ -156,15 +157,15 @@ def create_app(
         if storage.counts()[0] == 0:
             demo_settings = config.model_copy(
                 update={
-                    "city": "成都",
-                    "city_code": "101270100",
+                    "city": "全国",
+                    "city_code": NATIONWIDE_CITY_CODE,
                     "keyword": "AI 应用",
                     "llm_api_key": "",
                 }
             )
             run = await workflow.execute(demo_settings, "manual_demo", preseed=True)
             if run.status == "failed":
-                raise RuntimeError("成都演示样本初始化失败。")
+                raise RuntimeError("基准演示样本初始化失败。")
         scheduler.start(config)
         try:
             yield

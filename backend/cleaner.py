@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from .config import Settings
+from .config import Settings, resolve_job_url
 from .models import CleanedJob, JobEnrichment, RawJob, Salary, SourceMode
 
 SALARY_PATTERN = re.compile(
@@ -62,7 +62,7 @@ def job_key(raw: RawJob, source: SourceMode) -> str:
     url = urlsplit(raw.source_url)
     identity = (
         f"{url.netloc}{url.path}"
-        if source == "live" and url.netloc and url.path not in {"", "/"}
+        if source == "live" and url.netloc and "/job_detail/" in url.path
         else (
             "|".join(
                 part.strip().casefold() for part in (raw.city, raw.company, raw.title, raw.district)
@@ -125,17 +125,20 @@ async def llm_enrichment(
 async def clean_job(
     raw: RawJob, settings: Settings, source: SourceMode, client: httpx.AsyncClient
 ) -> CleanedJob:
+    normalized_raw = raw.model_copy(
+        update={"source_url": resolve_job_url(raw.source_url, raw.title, raw.city)}
+    )
     enrichment = None
     if settings.llm_api_key and settings.llm_base_url:
         try:
-            enrichment = await llm_enrichment(raw, settings, client)
+            enrichment = await llm_enrichment(normalized_raw, settings, client)
         except (httpx.HTTPError, TimeoutError, ValueError, LookupError, TypeError, AttributeError):
             pass
     return CleanedJob(
-        **raw.model_dump(),
-        **parse_salary(raw.raw_salary).model_dump(),
-        **(enrichment or rule_enrichment(raw)).model_dump(),
-        job_key=job_key(raw, source),
+        **normalized_raw.model_dump(),
+        **parse_salary(normalized_raw.raw_salary).model_dump(),
+        **(enrichment or rule_enrichment(normalized_raw)).model_dump(),
+        job_key=job_key(normalized_raw, source),
         clean_mode="llm" if enrichment else "rule_fallback",
         source_mode=source,
     )

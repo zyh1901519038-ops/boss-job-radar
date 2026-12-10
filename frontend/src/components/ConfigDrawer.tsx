@@ -21,7 +21,7 @@ export function ConfigDrawer({
   onClose,
   onSave,
 }: ConfigDrawerProps) {
-  const [city, setCity] = useState('成都');
+  const [city, setCity] = useState('全国');
   const [keyword, setKeyword] = useState('AI 应用');
   const [scheduleTime, setScheduleTime] = useState('09:00');
   const [scheduleEnabled, setScheduleEnabled] = useState(true);
@@ -74,10 +74,12 @@ export function ConfigDrawer({
     await onSave(payload);
   };
 
-  const supportedCities = config?.supported_cities ?? ['全国', '成都'];
-  const quickCities = ['全国', '成都', '北京', '上海', '深圳', '杭州'].filter((c) =>
+  const supportedCities = config?.supported_cities ?? ['全国', '北京', '上海', '深圳', '杭州', '成都'];
+  const quickCities = ['全国', '北京', '上海', '深圳', '杭州', '成都'].filter((c) =>
     supportedCities.includes(c)
   );
+  const trimmedCity = city.trim();
+  const isBuiltinCity = Boolean(trimmedCity && supportedCities.includes(trimmedCity));
 
   return (
     <div
@@ -142,7 +144,7 @@ export function ConfigDrawer({
                     required
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    placeholder="选择或输入任意城市，如：全国、成都"
+                    placeholder="选择或输入任意城市/区县，如：全国、宜宾、上海"
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
                   />
                   <datalist id="cfg-city-options">
@@ -172,9 +174,20 @@ export function ConfigDrawer({
               </div>
 
               <div className="space-y-1.5">
+                {trimmedCity && (
+                  <p
+                    className={`text-[11px] font-medium ${
+                      isBuiltinCity ? 'text-emerald-600' : 'text-indigo-600'
+                    }`}
+                  >
+                    {isBuiltinCity
+                      ? `✓ 已匹配内置城市：${trimmedCity}`
+                      : `✓ 支持自定义地区「${trimmedCity}」：保存后将自动采用全国编码联合检索`}
+                  </p>
+                )}
                 <p className="text-[11px] text-slate-500">
-                  默认四川成都，支持一键切换全国或任意城市（内置 {supportedCities.length}{' '}
-                  个全国/主要城市编码，自定义城市将自动回退全国检索）
+                  支持全国及 {supportedCities.length}{' '}
+                  个主要城市/地级市一键搜索选择，输入任意未收录区县也会自动切换全国联合检索
                 </p>
                 {quickCities.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">
