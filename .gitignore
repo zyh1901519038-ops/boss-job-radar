@@ -1,0 +1,12 @@
+﻿__pycache__/
+*.pyc
+.venv/
+node_modules/
+frontend/dist/
+config.json
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/browser_profile/
+.pytest_cache/
+
