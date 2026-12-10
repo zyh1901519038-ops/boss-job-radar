@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import os
-import subprocess
-import sys
+import threading
 import time
 import urllib.request
 import webbrowser
@@ -14,20 +12,10 @@ HEALTH_URL = f"{URL}/health"
 
 
 def open_url(url: str) -> None:
-    if sys.platform == "win32":
-        # Hand off to the interactive Windows Explorer shell so it respects
-        # any user's default browser without hardcoding browser paths.
-        try:
-            subprocess.Popen(["explorer.exe", url])
-            return
-        except OSError:
-            pass
-        try:
-            os.startfile(url)  # type: ignore[attr-defined]
-            return
-        except OSError:
-            pass
-    webbrowser.open(url)
+    try:
+        webbrowser.open(url)
+    except OSError:
+        pass
 
 
 def main() -> None:
@@ -47,6 +35,10 @@ def main() -> None:
             return
         except OSError:
             time.sleep(0.5)
+
+
+def start_browser_opener() -> None:
+    threading.Thread(target=main, daemon=True, name="open-browser").start()
 
 
 if __name__ == "__main__":

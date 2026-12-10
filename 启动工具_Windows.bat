@@ -64,7 +64,7 @@ if not exist "frontend\dist\index.html" (
 
 echo [4/4] 启动本地服务 http://127.0.0.1:8000 ...
 set PUBLIC_DEMO_MODE=false
-start "" /b ".venv\Scripts\python.exe" -m backend.open_browser
+set AUTO_OPEN_BROWSER=1
 ".venv\Scripts\python.exe" -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 if errorlevel 1 goto failure
 exit /b 0

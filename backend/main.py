@@ -43,6 +43,7 @@ from .models import (
     TriggerType,
     WorkflowRun,
 )
+from .open_browser import start_browser_opener
 from .scheduler import DailyScheduler
 from .storage import Storage
 from .workflow import Workflow
@@ -167,6 +168,8 @@ def create_app(
             if run.status == "failed":
                 raise RuntimeError("基准演示样本初始化失败。")
         scheduler.start(config)
+        if not public and os.getenv("AUTO_OPEN_BROWSER") == "1":
+            start_browser_opener()
         try:
             yield
         finally:
