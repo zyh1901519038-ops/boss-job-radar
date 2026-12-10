@@ -8,20 +8,30 @@ import sys
 import time
 import urllib.request
 import webbrowser
+from pathlib import Path
 
 URL = "http://127.0.0.1:8000"
 HEALTH_URL = f"{URL}/health"
 
+WINDOWS_BROWSERS = (
+    Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+    Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
+    Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+    Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
+)
+
 
 def open_url(url: str) -> None:
     if sys.platform == "win32":
+        for exe in WINDOWS_BROWSERS:
+            if exe.exists():
+                try:
+                    subprocess.Popen([str(exe), url])
+                    return
+                except OSError:
+                    continue
         try:
             os.startfile(url)  # type: ignore[attr-defined]
-            return
-        except OSError:
-            pass
-        try:
-            subprocess.Popen(["cmd", "/c", "start", "", url])
             return
         except OSError:
             pass
