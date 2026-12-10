@@ -59,7 +59,7 @@ export function ConfigDrawer({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload: ConfigUpdate = {
-      city,
+      city: city.trim(),
       keyword: keyword.trim(),
       schedule_time: scheduleTime,
       schedule_enabled: scheduleEnabled,
@@ -73,6 +73,11 @@ export function ConfigDrawer({
     }
     await onSave(payload);
   };
+
+  const supportedCities = config?.supported_cities ?? ['全国', '成都'];
+  const quickCities = ['全国', '成都', '北京', '上海', '深圳', '杭州'].filter((c) =>
+    supportedCities.includes(c)
+  );
 
   return (
     <div
@@ -130,18 +135,21 @@ export function ConfigDrawer({
                   >
                     目标城市
                   </label>
-                  <select
+                  <input
                     id="cfg-city"
+                    type="text"
+                    list="cfg-city-options"
+                    required
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
+                    placeholder="选择或输入任意城市，如：全国、成都"
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
-                  >
-                    {(config?.supported_cities ?? ['成都']).map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
+                  />
+                  <datalist id="cfg-city-options">
+                    {supportedCities.map((c) => (
+                      <option key={c} value={c} />
                     ))}
-                  </select>
+                  </datalist>
                 </div>
 
                 <div>
@@ -161,6 +169,34 @@ export function ConfigDrawer({
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-900 tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <p className="text-[11px] text-slate-500">
+                  默认四川成都，支持一键切换全国或任意城市（内置 {supportedCities.length}{' '}
+                  个全国/主要城市编码，自定义城市将自动回退全国检索）
+                </p>
+                {quickCities.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {quickCities.map((c) => {
+                      const active = city.trim() === c;
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setCity(c)}
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                            active
+                              ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                              : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white'
+                          }`}
+                        >
+                          {c}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div>

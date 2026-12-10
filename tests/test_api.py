@@ -9,8 +9,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.collector import VerificationRequired, wait_for_results
-from backend.config import ROOT
+from backend.collector import VerificationRequired, build_search_params, wait_for_results
+from backend.config import CITY_CODES, NATIONWIDE_CITY_CODE, ROOT, Settings
 from backend.main import create_app
 
 
@@ -116,9 +116,55 @@ def test_local_config_key_mask_keep_clear_and_persist(root):
         assert client.put("/api/config", json={"llm_api_key": ""}).json()["has_api_key"]
     with TestClient(create_app(root=root, public_demo=False)) as client:
         assert client.get("/api/config").json()["has_api_key"]
-        response = client.put("/api/config", json={"clear_api_key": True})
-        assert response.json()["llm_api_key_masked"] == ""
+        assert client.put("/api/config", json={"clear_api_key": True}).json()["llm_api_key_masked"] == ""
         assert key not in (root / "config.json").read_text(encoding="utf-8")
+
+
+def test_city_switch_nationwide_major_and_custom_fallback(client):
+    cfg = client.get("/api/config").json()
+    assert cfg["city"] == "成都"
+    assert cfg["city_code"] == "101270100"
+    assert "全国" in cfg["supported_cities"]
+    assert len(cfg["supported_cities"]) >= 36
+    for required in ("全国", "成都", "北京", "上海", "深圳", "广州", "杭州", "西安", "拉萨"):
+        assert required in cfg["supported_cities"]
+
+    nationwide = client.put("/api/config", json={"city": "全国"})
+    assert nationwide.status_code == 200
+    assert nationwide.json()["city"] == "全国"
+    assert nationwide.json()["city_code"] == NATIONWIDE_CITY_CODE == "100010000"
+
+    for city, expected_code in (
+        ("上海", CITY_CODES["上海"]),
+        ("北京", CITY_CODES["北京"]),
+        ("深圳", CITY_CODES["深圳"]),
+        ("拉萨", CITY_CODES["拉萨"]),
+    ):
+        resp = client.put("/api/config", json={"city": city})
+        assert resp.status_code == 200
+        assert resp.json()["city"] == city
+        assert resp.json()["city_code"] == expected_code
+
+    custom = client.put("/api/config", json={"city": "绵阳", "keyword": "AI 应用"})
+    assert custom.status_code == 200
+    assert custom.json()["city"] == "绵阳"
+    assert custom.json()["city_code"] == "100010000"
+
+    params = build_search_params(Settings(city="绵阳", city_code="100010000", keyword="AI 应用"))
+    assert params == {"city": "100010000", "query": "绵阳 AI 应用"}
+
+    dedup_params = build_search_params(
+        Settings(city="绵阳", city_code="100010000", keyword="绵阳 Python")
+    )
+    assert dedup_params == {"city": "100010000", "query": "绵阳 Python"}
+
+    nationwide_params = build_search_params(
+        Settings(city="全国", city_code="100010000", keyword="AI 应用")
+    )
+    assert nationwide_params == {"city": "100010000", "query": "AI 应用"}
+
+    invalid_pair = client.put("/api/config", json={"city": "上海", "city_code": "101010100"})
+    assert invalid_pair.status_code == 422
 
 
 def test_public_config_key_is_session_only(client, root):

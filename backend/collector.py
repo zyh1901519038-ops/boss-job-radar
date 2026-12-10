@@ -1,10 +1,11 @@
 import asyncio
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode, urljoin, urlsplit
 
-from .config import Settings
+from .config import CITY_CODES, NATIONWIDE_CITY_CODE, Settings
 from .models import RawJob
 
 if TYPE_CHECKING:
@@ -82,6 +83,16 @@ async def _text(card: "Locator", selector: str) -> str:
     return (await element.inner_text(timeout=2000)).strip() if await element.count() else ""
 
 
+def build_search_params(settings: Settings) -> dict[str, str]:
+    city = settings.city.strip()
+    keyword = settings.keyword.strip()
+    if city and city not in CITY_CODES:
+        if city not in keyword:
+            keyword = f"{city} {keyword}".strip()
+        return {"city": NATIONWIDE_CITY_CODE, "query": keyword}
+    return {"city": settings.city_code, "query": keyword}
+
+
 async def read_cards(page: "Page", settings: Settings) -> list[RawJob]:
     jobs = []
     cards = page.locator(CARDS)
@@ -92,7 +103,13 @@ async def read_cards(page: "Page", settings: Settings) -> list[RawJob]:
         if not title or not company:
             continue
         location = await _text(card, ".job-area")
-        district = location.removeprefix(settings.city).lstrip("·•- ")
+        if settings.city == "全国" and location:
+            parts = [part.strip() for part in re.split(r"[·•\-]", location, maxsplit=1) if part.strip()]
+            job_city = parts[0] if parts else settings.city
+            district = parts[1] if len(parts) > 1 else ""
+        else:
+            job_city = settings.city
+            district = location.removeprefix(settings.city).lstrip("·•- ")
         link = card.locator('a[href*="/job_detail/"]').first
         href = await link.get_attribute("href", timeout=2000) if await link.count() else None
         criteria = await card.locator(".job-info .tag-list li").all_inner_texts()
@@ -102,7 +119,7 @@ async def read_cards(page: "Page", settings: Settings) -> list[RawJob]:
             RawJob(
                 title=title,
                 company=company,
-                city=settings.city,
+                city=job_city,
                 district=district,
                 raw_salary=await _text(card, ".salary"),
                 active_status=await _text(card, ".boss-active-time, .active-time"),
@@ -129,7 +146,7 @@ async def collect_live(
     except ImportError as exc:
         raise CollectionError("请使用本地启动脚本安装 Playwright 和 Chromium。") from exc
 
-    query = urlencode({"city": settings.city_code, "query": settings.keyword})
+    query = urlencode(build_search_params(settings))
     try:
         async with async_playwright() as browser:
             # 每次只加载一个搜索页，使用可见窗口保留本地登录会话。

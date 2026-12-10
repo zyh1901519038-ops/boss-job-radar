@@ -311,13 +311,14 @@ export default function App() {
           jobList={jobList}
           filters={filters}
           loading={jobsLoading}
+          targetCity={overview?.city}
           onChangeFilters={setFilters}
           onSelectJob={handleSelectJob}
         />
       </main>
 
       <footer className="border-t border-slate-200 bg-white/70 py-4 text-center text-[11px] text-slate-400">
-        成都 BOSS 岗位监控雷达 · 面向非技术与研发团队的 AI 自动化岗位情报工作台
+        BOSS 岗位智能监控雷达 · 支持全国多城切换与默认四川成都的 AI 自动化岗位情报工作台
       </footer>
 
       <DiffDrawer

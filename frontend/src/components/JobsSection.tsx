@@ -14,6 +14,7 @@ interface JobsSectionProps {
   jobList: JobList | null;
   filters: JobFilters;
   loading: boolean;
+  targetCity?: string;
   onChangeFilters: (next: JobFilters) => void;
   onSelectJob: (job: JobItem) => void;
 }
@@ -45,12 +46,14 @@ export function JobsSection({
   jobList,
   filters,
   loading,
+  targetCity,
   onChangeFilters,
   onSelectJob,
 }: JobsSectionProps) {
   const items = jobList?.items ?? [];
   const total = jobList?.total ?? 0;
   const availableSkills = jobList?.available_skills ?? [];
+  const displayCity = filters.city || targetCity || '成都';
 
   const hasActiveFilters = Boolean(
     filters.q ||
@@ -73,7 +76,9 @@ export function JobsSection({
       <div className="border-b border-slate-200 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-slate-900">成都监控岗位清单</h2>
+            <h2 className="text-sm font-semibold text-slate-900">
+              监控岗位清单（{displayCity}）
+            </h2>
             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-medium text-slate-700 tabular-nums">
               共 {total} 条
             </span>

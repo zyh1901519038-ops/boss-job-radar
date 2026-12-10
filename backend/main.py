@@ -175,7 +175,7 @@ def create_app(
             await asyncio.gather(*active_tasks, return_exceptions=True)
             sessions.clear()
 
-    app = FastAPI(title="成都 BOSS 直聘岗位雷达", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="BOSS 岗位智能监控雷达", version="1.0.0", lifespan=lifespan)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_: Request, exc: RequestValidationError):

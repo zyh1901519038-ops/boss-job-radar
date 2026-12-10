@@ -176,13 +176,13 @@ const BASE_CONFIG: ConfigView = {
   has_api_key: true,
   llm_model: 'gpt-4o-mini',
   max_items: 20,
-  supported_cities: ['成都', '武汉', '北京', '上海', '杭州', '深圳'],
+  supported_cities: ['全国', '成都', '北京', '上海', '深圳', '广州', '杭州', '武汉'],
 };
 
 const PRD_DOC: PrdDocument = {
   title: '产品需求文档',
   content:
-    '# 成都 BOSS 岗位监控雷达 PRD\n\n## 第一章 项目背景\n\n面向成都求职与招聘情报监控。\n\n| 字段 | 说明 |\n| --- | --- |\n| `job_key` | 去重唯一键 |\n',
+    '# BOSS 直聘岗位智能监控工作流（支持全国多城 · 默认四川成都） PRD\n\n## 第一章 项目背景\n\n支持全国多城切换与默认四川成都的招聘情报监控。\n\n| 字段 | 说明 |\n| --- | --- |\n| `job_key` | 去重唯一键 |\n',
 };
 
 function mockJson(data: unknown, status = 200): Response {
@@ -249,7 +249,7 @@ function createFetchMock(overrides?: {
   });
 }
 
-describe('成都 BOSS 岗位监控雷达前端控制台', () => {
+describe('BOSS 岗位智能监控雷达前端控制台', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -264,9 +264,10 @@ describe('成都 BOSS 岗位监控雷达前端控制台', () => {
 
     render(<App />);
 
-    expect(await screen.findByText('成都 BOSS 岗位监控雷达')).toBeInTheDocument();
+    expect(await screen.findByText('BOSS 岗位智能监控雷达')).toBeInTheDocument();
     expect(screen.getByText('公网演示模式')).toBeInTheDocument();
     expect(screen.getByText('监控目标：成都 · AI 应用')).toBeInTheDocument();
+    expect(screen.getByText('监控岗位清单（成都）')).toBeInTheDocument();
     expect(screen.getByText('13.5K – 21.8K')).toBeInTheDocument();
     expect(screen.getByText('+3 增量')).toBeInTheDocument();
     expect(screen.getByText('每日 09:00')).toBeInTheDocument();
@@ -396,11 +397,12 @@ describe('成都 BOSS 岗位监控雷达前端控制台', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     render(<App />);
-    await screen.findByText('成都 BOSS 岗位监控雷达');
+    await screen.findByText('BOSS 岗位智能监控雷达');
 
     await user.click(screen.getByRole('button', { name: /任务配置/ }));
     const dialog = await screen.findByRole('dialog', { name: '任务配置抽屉' });
 
+    expect(within(dialog).getByText(/默认四川成都，支持一键切换全国或任意城市/)).toBeInTheDocument();
     expect(within(dialog).getByText(/sk-\*\*\*\*9876/)).toBeInTheDocument();
     const clearCheckbox = within(dialog).getByLabelText(/清空已保存的 API Key/);
     await user.click(clearCheckbox);
@@ -424,11 +426,13 @@ describe('成都 BOSS 岗位监控雷达前端控制台', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     render(<App />);
-    await screen.findByText('成都 BOSS 岗位监控雷达');
+    await screen.findByText('BOSS 岗位智能监控雷达');
 
     await user.click(screen.getByRole('button', { name: /需求文档与复盘/ }));
     const dialog = await screen.findByRole('dialog', { name: '需求文档与技术复盘' });
-    expect(within(dialog).getByText('成都 BOSS 岗位监控雷达 PRD')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('BOSS 直聘岗位智能监控工作流（支持全国多城 · 默认四川成都） PRD')
+    ).toBeInTheDocument();
     expect(within(dialog).getByText('第一章 项目背景')).toBeInTheDocument();
     expect(within(dialog).getByText('去重唯一键')).toBeInTheDocument();
   });
@@ -459,7 +463,7 @@ describe('成都 BOSS 岗位监控雷达前端控制台', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     render(<App />);
-    await screen.findByText('成都 BOSS 岗位监控雷达');
+    await screen.findByText('BOSS 岗位智能监控雷达');
 
     await user.click(screen.getByRole('button', { name: /立即抓取/ }));
     const notice = await screen.findByTestId('cloud-notice-banner');
@@ -472,7 +476,7 @@ describe('成都 BOSS 岗位监控雷达前端控制台', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     render(<App />);
-    await screen.findByText('成都 BOSS 岗位监控雷达');
+    await screen.findByText('BOSS 岗位智能监控雷达');
 
     await user.click(screen.getByRole('button', { name: /运行演示工作流/ }));
     await user.click(screen.getByRole('menuitem', { name: /模拟增量新批次/ }));
@@ -494,7 +498,7 @@ describe('成都 BOSS 岗位监控雷达前端控制台', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     render(<App />);
-    await screen.findByText('成都 BOSS 岗位监控雷达');
+    await screen.findByText('BOSS 岗位智能监控雷达');
 
     await user.click(screen.getByRole('button', { name: /运行演示工作流/ }));
     await user.click(screen.getByRole('menuitem', { name: /模拟滑块风控容灾/ }));
@@ -507,6 +511,31 @@ describe('成都 BOSS 岗位监控雷达前端控制台', () => {
       expect(JSON.parse(String(demoCall?.[1]?.body))).toEqual({
         simulate_captcha: true,
       });
+    });
+  });
+
+  it('15. 支持全国目标动态展示并在配置抽屉中一键切换全国', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createFetchMock({
+      overview: { ...BASE_OVERVIEW, city: '全国' },
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    expect(await screen.findByText('监控目标：全国 · AI 应用')).toBeInTheDocument();
+    expect(screen.getByText('监控岗位清单（全国）')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /任务配置/ }));
+    const dialog = await screen.findByRole('dialog', { name: '任务配置抽屉' });
+    await user.click(within(dialog).getByRole('button', { name: '全国' }));
+    await user.click(within(dialog).getByRole('button', { name: /保存配置/ }));
+
+    await waitFor(() => {
+      const putCall = fetchMock.mock.calls.find(
+        ([url, init]) => url === '/api/config' && init?.method === 'PUT'
+      );
+      expect(putCall).toBeTruthy();
+      expect(JSON.parse(String(putCall?.[1]?.body)).city).toBe('全国');
     });
   });
 });
