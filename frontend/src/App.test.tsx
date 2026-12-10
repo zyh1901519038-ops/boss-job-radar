@@ -1,0 +1,512 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import App from './App';
+import type {
+  ConfigView,
+  JobDetail,
+  JobList,
+  Overview,
+  PrdDocument,
+  WorkflowRun,
+} from './types';
+
+const BASE_RUN: WorkflowRun = {
+  run_id: 'run001abcdef1234',
+  trigger_type: 'manual_demo',
+  status: 'degraded',
+  city: '成都',
+  keyword: 'AI 应用',
+  started_at: '2026-12-10 09:00:00',
+  finished_at: '2026-12-10 09:00:01',
+  duration_ms: 128,
+  fetched_count: 10,
+  new_count: 3,
+  updated_count: 7,
+  cleaned_llm_count: 0,
+  cleaned_rule_count: 10,
+  warning_message: null,
+  steps: [
+    {
+      step_id: 1,
+      name: '触发与参数校验',
+      status: 'success',
+      duration_ms: 4,
+      detail: '已校验城市和关键词：成都 · AI 应用。',
+    },
+    {
+      step_id: 2,
+      name: '采集或接入演示样本',
+      status: 'success',
+      duration_ms: 15,
+      detail: '已接入 10 条成都演示样本。',
+    },
+    {
+      step_id: 3,
+      name: 'AI 结构化清洗与降级',
+      status: 'degraded',
+      duration_ms: 68,
+      detail: 'AI 清洗 0 条，规则清洗 10 条。',
+    },
+    {
+      step_id: 4,
+      name: '历史库去重与新增打标',
+      status: 'success',
+      duration_ms: 18,
+      detail: '新增 3 条，已有 7 条。',
+    },
+    {
+      step_id: 5,
+      name: '入库与看板刷新',
+      status: 'success',
+      duration_ms: 23,
+      detail: '岗位与运行记录已更新。',
+    },
+  ],
+};
+
+const OLDER_RUN: WorkflowRun = {
+  ...BASE_RUN,
+  run_id: 'run000older99999',
+  trigger_type: 'scheduled',
+  status: 'success',
+  duration_ms: 245,
+  new_count: 1,
+  started_at: '2026-12-09 09:00:00',
+  steps: BASE_RUN.steps.map((s) => ({
+    ...s,
+    status: 'success',
+    detail: `历史批次步骤 ${s.step_id}`,
+  })),
+};
+
+const BASE_OVERVIEW: Overview = {
+  public_demo_mode: true,
+  city: '成都',
+  keyword: 'AI 应用',
+  total_jobs: 10,
+  new_today_count: 3,
+  avg_salary_min_k: 13.5,
+  avg_salary_max_k: 21.8,
+  llm_cleaned_count: 2,
+  rule_cleaned_count: 8,
+  schedule_enabled: true,
+  schedule_time: '09:00',
+  next_run_time: '2026-12-11T09:00:00+08:00',
+  last_run: BASE_RUN,
+  active_warning: null,
+};
+
+const BASE_JOBS: JobList = {
+  total: 2,
+  available_skills: ['Python', 'RAG', 'LangChain', '数据分析'],
+  available_cities: ['成都'],
+  items: [
+    {
+      job_key: 'job_key_001',
+      title: '大模型应用工程师',
+      company: '蓉智云图科技',
+      city: '成都',
+      district: '高新区',
+      raw_salary: '15-25K·14薪',
+      active_status: '刚刚活跃',
+      experience: '3-5年',
+      education: '本科',
+      company_scale: '100-499人',
+      raw_tags: ['Python', 'RAG', 'LangChain'],
+      source_url: 'https://www.zhipin.com/chengdu/',
+      salary_min_k: 17.5,
+      salary_max_k: 29.2,
+      salary_months: 14,
+      salary_note: '含14薪折算',
+      ai_skills: ['Python', 'RAG', 'LangChain'],
+      ai_summary: '大模型应用工程师，聚焦Python',
+      clean_mode: 'rule_fallback',
+      source_mode: 'demo',
+      first_seen_at: '2026-12-10 09:00:01',
+      last_seen_at: '2026-12-10 09:00:01',
+      is_new_today: true,
+    },
+    {
+      job_key: 'job_key_002',
+      title: 'AI 产品运营实习生',
+      company: '锦程数字智能',
+      city: '成都',
+      district: '锦江区',
+      raw_salary: '200-300元/天',
+      active_status: '今日活跃',
+      experience: '在校生',
+      education: '本科',
+      company_scale: '20-99人',
+      raw_tags: ['用户调研', '内容运营', '数据分析'],
+      source_url: 'https://www.zhipin.com/chengdu/',
+      salary_min_k: 4.4,
+      salary_max_k: 6.6,
+      salary_months: 12,
+      salary_note: '按22天日薪折算',
+      ai_skills: ['用户调研', '内容运营', '数据分析'],
+      ai_summary: 'AI 产品运营实习生，聚焦数据分析',
+      clean_mode: 'llm',
+      source_mode: 'demo',
+      first_seen_at: '2026-12-09 09:00:01',
+      last_seen_at: '2026-12-10 09:00:01',
+      is_new_today: false,
+    },
+  ],
+};
+
+const JOB_DETAIL: JobDetail = {
+  ...BASE_JOBS.items[0],
+  raw_payload: {
+    title: '大模型应用工程师',
+    company: '蓉智云图科技',
+    raw_salary: '15-25K·14薪',
+    description: '负责企业知识库问答、向量检索和模型评估。',
+  },
+};
+
+const BASE_CONFIG: ConfigView = {
+  city: '成都',
+  city_code: '101270100',
+  keyword: 'AI 应用',
+  schedule_time: '09:00',
+  schedule_enabled: true,
+  llm_base_url: 'https://api.openai.com/v1',
+  llm_api_key_masked: 'sk-****9876',
+  has_api_key: true,
+  llm_model: 'gpt-4o-mini',
+  max_items: 20,
+  supported_cities: ['成都', '武汉', '北京', '上海', '杭州', '深圳'],
+};
+
+const PRD_DOC: PrdDocument = {
+  title: '产品需求文档',
+  content:
+    '# 成都 BOSS 岗位监控雷达 PRD\n\n## 第一章 项目背景\n\n面向成都求职与招聘情报监控。\n\n| 字段 | 说明 |\n| --- | --- |\n| `job_key` | 去重唯一键 |\n',
+};
+
+function mockJson(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function createFetchMock(overrides?: {
+  overview?: Overview;
+  runs?: WorkflowRun[];
+  jobs?: JobList;
+  config?: ConfigView;
+}) {
+  const overview = overrides?.overview ?? BASE_OVERVIEW;
+  const runs = overrides?.runs ?? [BASE_RUN, OLDER_RUN];
+  const jobs = overrides?.jobs ?? BASE_JOBS;
+  const config = overrides?.config ?? BASE_CONFIG;
+
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input.toString();
+    const method = (init?.method ?? 'GET').toUpperCase();
+
+    if (url === '/api/overview') return mockJson(overview);
+    if (url === '/api/runs') return mockJson(runs);
+    if (url.startsWith('/api/jobs/job_key_')) return mockJson(JOB_DETAIL);
+    if (url.startsWith('/api/jobs')) return mockJson(jobs);
+    if (url === '/api/config' && method === 'GET') return mockJson(config);
+    if (url === '/api/config' && method === 'PUT') {
+      const body = JSON.parse(String(init?.body ?? '{}'));
+      return mockJson({
+        ...config,
+        ...body,
+        has_api_key: body.clear_api_key ? false : config.has_api_key,
+        llm_api_key_masked: body.clear_api_key ? '' : config.llm_api_key_masked,
+      });
+    }
+    if (url === '/api/docs/prd') return mockJson(PRD_DOC);
+    if (url === '/api/runs/demo' && method === 'POST') {
+      const body = JSON.parse(String(init?.body ?? '{}'));
+      if (body.simulate_captcha) {
+        return mockJson({
+          ...BASE_RUN,
+          run_id: 'run_captcha_999',
+          status: 'warning_captcha',
+          warning_message: '检测到 BOSS 直聘安全验证，已停止本次采集并保留历史岗位。',
+        });
+      }
+      return mockJson({
+        ...BASE_RUN,
+        run_id: 'run_demo_new_888',
+        fetched_count: body.simulate_new_batch ? 13 : 10,
+        new_count: body.simulate_new_batch ? 3 : 0,
+      });
+    }
+    if (url === '/api/runs/live' && method === 'POST') {
+      return mockJson({
+        mode: 'cloud_demo_notice',
+        message: '当前为公网云端演示环境，请点击【运行演示工作流】体验完整链路。',
+      });
+    }
+    return mockJson({ detail: 'Not found' }, 404);
+  });
+}
+
+describe('成都 BOSS 岗位监控雷达前端控制台', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('1. 渲染顶部品牌、公网演示模式徽章、监控目标与 4 格 KPI 指标', async () => {
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+
+    expect(await screen.findByText('成都 BOSS 岗位监控雷达')).toBeInTheDocument();
+    expect(screen.getByText('公网演示模式')).toBeInTheDocument();
+    expect(screen.getByText('监控目标：成都 · AI 应用')).toBeInTheDocument();
+    expect(screen.getByText('13.5K – 21.8K')).toBeInTheDocument();
+    expect(screen.getByText('+3 增量')).toBeInTheDocument();
+    expect(screen.getByText('每日 09:00')).toBeInTheDocument();
+  });
+
+  it('2. 在本地采集模式下渲染本地采集徽章', async () => {
+    const fetchMock = createFetchMock({
+      overview: { ...BASE_OVERVIEW, public_demo_mode: false },
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    expect(await screen.findByText('本地采集模式')).toBeInTheDocument();
+  });
+
+  it('3. 正确渲染 5 步 AI 自动化工作流节点与耗时', async () => {
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    expect(await screen.findByText('触发与参数校验')).toBeInTheDocument();
+    expect(screen.getByText('采集或接入演示样本')).toBeInTheDocument();
+    expect(screen.getByText('AI 结构化清洗与降级')).toBeInTheDocument();
+    expect(screen.getByText('历史库去重与新增打标')).toBeInTheDocument();
+    expect(screen.getByText('入库与看板刷新')).toBeInTheDocument();
+    expect(screen.getByText('68 ms')).toBeInTheDocument();
+  });
+
+  it('4. 展开执行历史面板并切换查看历史批次轨迹', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    await screen.findByText('触发与参数校验');
+
+    await user.click(screen.getByRole('button', { name: /执行历史/ }));
+    expect(screen.getByText('#run000ol')).toBeInTheDocument();
+
+    await user.click(screen.getByText('#run000ol'));
+    expect(await screen.findByText('历史批次步骤 1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /返回最新批次/ })).toBeInTheDocument();
+  });
+
+  it('5. 展示岗位表格中的今日新增徽章、薪资折算说明与 3 个 AI 技能标签', async () => {
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    expect(await screen.findByText('大模型应用工程师')).toBeInTheDocument();
+    expect(screen.getByText('今日新增')).toBeInTheDocument();
+    expect(screen.getByText('15-25K·14薪')).toBeInTheDocument();
+    expect(screen.getByText('17.5–29.2K')).toBeInTheDocument();
+    expect(screen.getByText('含14薪折算')).toBeInTheDocument();
+    expect(screen.getByText('按22天日薪折算')).toBeInTheDocument();
+  });
+
+  it('6. 关键词搜索与仅看今日新增开关透传正确查询参数', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    await screen.findByText('大模型应用工程师');
+
+    const searchInput = screen.getByLabelText('搜索岗位');
+    await user.type(searchInput, 'RAG');
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/api/jobs?q=RAG'),
+        expect.any(Object)
+      );
+    });
+
+    await user.click(screen.getByRole('switch', { name: /仅看今日新增/ }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('new_only=true'),
+        expect.any(Object)
+      );
+    });
+  });
+
+  it('7. 最低月薪筛选与导出 CSV/JSON 链接自动透传当前筛选条件', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    await screen.findByText('大模型应用工程师');
+
+    await user.selectOptions(screen.getByLabelText('最低月薪筛选'), '15');
+
+    await waitFor(() => {
+      const csvLink = screen.getByRole('link', { name: /导出 CSV/ });
+      const jsonLink = screen.getByRole('link', { name: /导出 JSON/ });
+      expect(csvLink).toHaveAttribute('href', expect.stringContaining('min_salary=15'));
+      expect(csvLink).toHaveAttribute('href', expect.stringContaining('format=csv'));
+      expect(jsonLink).toHaveAttribute('href', expect.stringContaining('format=json'));
+    });
+  });
+
+  it('8. 点击清洗对比打开抽屉并展示 Raw Payload 与结构化清洗结果', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    await screen.findByText('大模型应用工程师');
+
+    const buttons = screen.getAllByRole('button', { name: /清洗对比/ });
+    await user.click(buttons[0]);
+
+    const dialog = await screen.findByRole('dialog', { name: '清洗前后对比抽屉' });
+    expect(within(dialog).getByText('原始采集字段（Raw Payload）')).toBeInTheDocument();
+    expect(within(dialog).getByText('AI 结构化清洗结果')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('负责企业知识库问答、向量检索和模型评估。')
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('job_key_001')).toBeInTheDocument();
+  });
+
+  it('9. 任务配置抽屉展示脱敏 API Key 并支持清空 Key 提交', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    await screen.findByText('成都 BOSS 岗位监控雷达');
+
+    await user.click(screen.getByRole('button', { name: /任务配置/ }));
+    const dialog = await screen.findByRole('dialog', { name: '任务配置抽屉' });
+
+    expect(within(dialog).getByText(/sk-\*\*\*\*9876/)).toBeInTheDocument();
+    const clearCheckbox = within(dialog).getByLabelText(/清空已保存的 API Key/);
+    await user.click(clearCheckbox);
+
+    await user.click(within(dialog).getByRole('button', { name: /保存配置/ }));
+
+    await waitFor(() => {
+      const putCall = fetchMock.mock.calls.find(
+        ([url, init]) => url === '/api/config' && init?.method === 'PUT'
+      );
+      expect(putCall).toBeTruthy();
+      const sentBody = JSON.parse(String(putCall?.[1]?.body));
+      expect(sentBody.clear_api_key).toBe(true);
+      expect(sentBody.llm_api_key).toBeUndefined();
+    });
+  });
+
+  it('10. 点击需求文档与复盘打开 PRD 弹窗并渲染 Markdown 内容', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    await screen.findByText('成都 BOSS 岗位监控雷达');
+
+    await user.click(screen.getByRole('button', { name: /需求文档与复盘/ }));
+    const dialog = await screen.findByRole('dialog', { name: '需求文档与技术复盘' });
+    expect(within(dialog).getByText('成都 BOSS 岗位监控雷达 PRD')).toBeInTheDocument();
+    expect(within(dialog).getByText('第一章 项目背景')).toBeInTheDocument();
+    expect(within(dialog).getByText('去重唯一键')).toBeInTheDocument();
+  });
+
+  it('11. 当存在 active_warning 时渲染琥珀黄风控告警条且保留历史岗位', async () => {
+    const fetchMock = createFetchMock({
+      overview: {
+        ...BASE_OVERVIEW,
+        active_warning: {
+          level: 'warning',
+          code: 'captcha_required',
+          message: '检测到 BOSS 直聘安全验证，已停止本次采集并保留历史岗位。',
+        },
+      },
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    const banner = await screen.findByTestId('captcha-warning-banner');
+    expect(banner).toHaveTextContent('风控安全验证告警');
+    expect(banner).toHaveTextContent('检测到 BOSS 直聘安全验证');
+    expect(screen.getByText('大模型应用工程师')).toBeInTheDocument();
+  });
+
+  it('12. 公网演示模式点击立即抓取展示优雅云端提示条', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    await screen.findByText('成都 BOSS 岗位监控雷达');
+
+    await user.click(screen.getByRole('button', { name: /立即抓取/ }));
+    const notice = await screen.findByTestId('cloud-notice-banner');
+    expect(notice).toHaveTextContent('当前为公网云端演示环境');
+  });
+
+  it('13. 运行演示工作流下拉菜单支持触发模拟增量新批次', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    await screen.findByText('成都 BOSS 岗位监控雷达');
+
+    await user.click(screen.getByRole('button', { name: /运行演示工作流/ }));
+    await user.click(screen.getByRole('menuitem', { name: /模拟增量新批次/ }));
+
+    await waitFor(() => {
+      const demoCall = fetchMock.mock.calls.find(
+        ([url, init]) => url === '/api/runs/demo' && init?.method === 'POST'
+      );
+      expect(demoCall).toBeTruthy();
+      expect(JSON.parse(String(demoCall?.[1]?.body))).toEqual({
+        simulate_new_batch: true,
+      });
+    });
+  });
+
+  it('14. 运行演示工作流下拉菜单支持触发模拟滑块风控容灾', async () => {
+    const user = userEvent.setup();
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    await screen.findByText('成都 BOSS 岗位监控雷达');
+
+    await user.click(screen.getByRole('button', { name: /运行演示工作流/ }));
+    await user.click(screen.getByRole('menuitem', { name: /模拟滑块风控容灾/ }));
+
+    await waitFor(() => {
+      const demoCall = fetchMock.mock.calls.find(
+        ([url, init]) => url === '/api/runs/demo' && init?.method === 'POST'
+      );
+      expect(demoCall).toBeTruthy();
+      expect(JSON.parse(String(demoCall?.[1]?.body))).toEqual({
+        simulate_captcha: true,
+      });
+    });
+  });
+});
