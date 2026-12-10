@@ -8,28 +8,20 @@ import sys
 import time
 import urllib.request
 import webbrowser
-from pathlib import Path
 
 URL = "http://127.0.0.1:8000"
 HEALTH_URL = f"{URL}/health"
 
-WINDOWS_BROWSERS = (
-    Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
-    Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
-    Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
-    Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
-)
-
 
 def open_url(url: str) -> None:
     if sys.platform == "win32":
-        for exe in WINDOWS_BROWSERS:
-            if exe.exists():
-                try:
-                    subprocess.Popen([str(exe), url])
-                    return
-                except OSError:
-                    continue
+        # Hand off to the interactive Windows Explorer shell so it respects
+        # any user's default browser without hardcoding browser paths.
+        try:
+            subprocess.Popen(["explorer.exe", url])
+            return
+        except OSError:
+            pass
         try:
             os.startfile(url)  # type: ignore[attr-defined]
             return
@@ -44,7 +36,13 @@ def main() -> None:
         try:
             with opener.open(HEALTH_URL, timeout=1):
                 pass
-            print(f"\n>>> 服务已就绪，正在自动打开浏览器：{URL} <<<\n", flush=True)
+            print(
+                "\n============================================================\n"
+                f">>> 服务已就绪，正在尝试自动打开浏览器：{URL}\n"
+                ">>> 若浏览器未自动弹出，请直接按住 Ctrl 点击或复制上方地址打开\n"
+                "============================================================\n",
+                flush=True,
+            )
             open_url(URL)
             return
         except OSError:
