@@ -35,13 +35,24 @@ class CollectionError(Exception):
 
 
 async def detect_verification(page: "Page") -> str | None:
-    path = urlsplit(page.url).path.lower()
-    if any(part in path for part in ("/login", "/security", "/captcha", "/verify")):
+    parsed = urlsplit(page.url)
+    path = parsed.path.lower()
+    query = parsed.query.lower()
+    if any(
+        part in path
+        for part in ("/login", "/web/user", "/security", "/captcha", "/verify")
+    ) or "_security_check=" in query:
         return "请在浏览器中完成登录或安全验证。"
     for selector in VERIFY_SELECTORS:
         if await page.locator(selector).first.is_visible():
             return "请在浏览器中完成登录或安全验证。"
-    for message in ("请完成安全验证", "请完成滑块验证", "请先登录后查看"):
+    for message in (
+        "请完成安全验证",
+        "请完成滑块验证",
+        "请先登录后查看",
+        "微信扫码",
+        "扫码登录",
+    ):
         if await page.get_by_text(message, exact=False).first.is_visible():
             return "请在浏览器中完成登录或安全验证。"
     return None
@@ -171,11 +182,21 @@ async def _launch_browser_context(browser, profile: Path):
     ]
     for kwargs in attempts:
         try:
-            return await browser.chromium.launch_persistent_context(
+            context = await browser.chromium.launch_persistent_context(
                 profile,
-                args=["--no-first-run", "--no-default-browser-check"],
+                viewport=None,
+                ignore_default_args=["--enable-automation", "--no-sandbox"],
+                args=[
+                    "--disable-blink-features=AutomationControlled",
+                    "--no-first-run",
+                    "--no-default-browser-check",
+                ],
                 **kwargs,
             )
+            await context.add_init_script(
+                "Object.defineProperty(navigator, 'webdriver', {get: () => undefined});"
+            )
+            return context
         except Exception as exc:
             last_error = exc
     raise last_error or CollectionError("未找到可用的 Chrome / Edge / Chromium 浏览器。")
