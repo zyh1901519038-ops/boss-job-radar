@@ -237,16 +237,23 @@ export function DiffDrawer({ open, loading, job, error, onClose }: DiffDrawerPro
                     </div>
 
                     {job.source_url && (
-                      <div className="pt-2">
+                      <div className="space-y-1.5 pt-2">
                         <a
                           href={job.source_url}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-700"
                         >
-                          前往 BOSS 岗位页
-                          <ExternalLink className="h-3.5 w-3.5" />
+                          {job.source_mode === 'live' && job.source_url.includes('/job_detail/')
+                            ? '前往 BOSS 真实详情页'
+                            : '前往 BOSS 搜同款岗位'}
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                         </a>
+                        <p className="text-[11px] leading-relaxed text-slate-400">
+                          {job.source_mode === 'live' && job.source_url.includes('/job_detail/')
+                            ? '已捕获真实 BOSS 岗位详情页链接，点击直达原帖。'
+                            : '注：当前为内置演示样本，无真实详情 ID，点击将跳转同城同岗位搜索页；本地真实采集模式可直达具体岗位详情页。'}
+                        </p>
                       </div>
                     )}
                   </dl>

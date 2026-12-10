@@ -379,9 +379,16 @@ export function JobsSection({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
+                          title={
+                            job.source_mode === 'live' && job.source_url.includes('/job_detail/')
+                              ? '打开 BOSS 直聘该岗位真实详情页'
+                              : '当前为内置演示样本，点击跳转 BOSS 直聘同城同岗位搜索页；本地真实采集模式可直达岗位详情页'
+                          }
                           className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-medium text-white shadow-sm transition hover:bg-indigo-700"
                         >
-                          前往岗位
+                          {job.source_mode === 'live' && job.source_url.includes('/job_detail/')
+                            ? '直达详情'
+                            : '搜同款岗位'}
                           <ExternalLink className="h-3 w-3 shrink-0" />
                         </a>
                       )}

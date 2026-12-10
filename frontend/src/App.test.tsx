@@ -325,7 +325,7 @@ describe('BOSS 岗位智能监控雷达前端控制台', () => {
     expect(screen.getByText('17.5–29.2K')).toBeInTheDocument();
     expect(screen.getByText('含14薪折算')).toBeInTheDocument();
     expect(screen.getByText('按22天日薪折算')).toBeInTheDocument();
-    const goLinks = screen.getAllByRole('link', { name: /前往岗位/ });
+    const goLinks = screen.getAllByRole('link', { name: /搜同款岗位|直达详情/ });
     expect(goLinks[0]).toHaveAttribute(
       'href',
       'https://www.zhipin.com/web/geek/job?query=%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%BA%94%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100'
@@ -398,7 +398,7 @@ describe('BOSS 岗位智能监控雷达前端控制台', () => {
       within(dialog).getByText('负责企业知识库问答、向量检索和模型评估。')
     ).toBeInTheDocument();
     expect(within(dialog).getByText('job_key_001')).toBeInTheDocument();
-    const bossLink = within(dialog).getByRole('link', { name: /前往 BOSS 岗位页/ });
+    const bossLink = within(dialog).getByRole('link', { name: /前往 BOSS 搜同款岗位|前往 BOSS 真实详情页/ });
     expect(bossLink).toHaveAttribute(
       'href',
       'https://www.zhipin.com/web/geek/job?query=%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%BA%94%E7%94%A8%E5%B7%A5%E7%A8%8B%E5%B8%88&city=101270100'
