@@ -169,21 +169,25 @@ def _windows_browser_executables() -> list[Path]:
 
 
 async def _launch_browser_context(browser, profile: Path):
-    profile.mkdir(parents=True, exist_ok=True)
     last_error: Exception | None = None
-    attempts: list[dict[str, object]] = [
-        {"headless": False, "channel": "chrome"},
-        {"headless": False, "channel": "msedge"},
+    attempts: list[tuple[str, dict[str, object]]] = [
+        ("chrome", {"headless": False, "channel": "chrome"}),
+        ("msedge", {"headless": False, "channel": "msedge"}),
         *[
-            {"headless": False, "executable_path": str(exe)}
+            (
+                "edge_exe" if "edge" in exe.name.lower() else "chrome_exe",
+                {"headless": False, "executable_path": str(exe)},
+            )
             for exe in _windows_browser_executables()
         ],
-        {"headless": False},
+        ("chromium", {"headless": False}),
     ]
-    for kwargs in attempts:
+    for subdir, kwargs in attempts:
+        browser_profile = profile / subdir
+        browser_profile.mkdir(parents=True, exist_ok=True)
         try:
             context = await browser.chromium.launch_persistent_context(
-                profile,
+                browser_profile,
                 viewport=None,
                 ignore_default_args=["--enable-automation"],
                 args=[
@@ -224,6 +228,7 @@ async def collect_live(
             context = await _launch_browser_context(browser, profile)
             try:
                 page = context.pages[0] if context.pages else await context.new_page()
+                await page.bring_to_front()
                 await page.goto(
                     f"{SEARCH_URL}?{query}", wait_until="domcontentloaded", timeout=25000
                 )
