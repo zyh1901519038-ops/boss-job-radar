@@ -1,5 +1,8 @@
 # BOSS 直聘岗位智能监控工作流（Boss Job Radar）
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render%20%E5%85%AC%E7%BD%91%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-4F46E5?style=flat-square)](https://boss-job-radar.onrender.com)
+[![CI](https://github.com/zyh1901519038-ops/boss-job-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/zyh1901519038-ops/boss-job-radar/actions/workflows/ci.yml)
+
 面向非技术求职者、招聘运营与 AI 产品研发团队的 **BOSS 直聘岗位智能监控与 AI 自动化清洗工作台**。支持**全国（`100010000`）及 40+ 主要/省会/新一线城市**一键切换，并支持输入任意地级市/区县自动回退全国检索；默认初始监控地区保持为**四川成都**（`101270100`）。
 
 通过「**公网在线演示 + 本地双击低频采集**」双形态架构，将非标招聘卡片一键转化为统一 12 薪标准月薪、3 项核心技能标签与 25 字亮点摘要，并提供 5 步可视化流水线、历史库增量去重与人机协同风控容灾。
@@ -8,7 +11,7 @@
 
 ## 在线体验与文档
 
-- **公网在线演示入口**：`https://<your-render-service>.onrender.com`（部署于 Render 免费容器，开箱即看成都 AI 应用基准数据，一键体验增量打标与滑块风控容灾）
+- **公网在线演示入口**：https://boss-job-radar.onrender.com （部署于 Render 免费容器，免登录即刻体验 5 步 AI 自动化工作流、清洗前后对比、增量打标与滑块风控容灾）
 - **完整中文 PRD 与技术复盘**：查看 [README_PRD.md](README_PRD.md)（亦内置于控制台右上角「需求文档与复盘」弹窗中）
 
 ---
