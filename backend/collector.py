@@ -137,6 +137,19 @@ async def read_cards(page: "Page", settings: Settings) -> list[RawJob]:
     return jobs
 
 
+async def _launch_browser_context(browser, profile: Path):
+    last_error: Exception | None = None
+    for channel in ("chrome", "msedge", None):
+        kwargs: dict[str, object] = {"headless": False}
+        if channel:
+            kwargs["channel"] = channel
+        try:
+            return await browser.chromium.launch_persistent_context(profile, **kwargs)
+        except Exception as exc:
+            last_error = exc
+    raise last_error or CollectionError("未找到可用的 Chrome / Edge / Chromium 浏览器。")
+
+
 async def collect_live(
     settings: Settings,
     profile: Path,
@@ -146,13 +159,13 @@ async def collect_live(
     try:
         from playwright.async_api import Error, async_playwright
     except ImportError as exc:
-        raise CollectionError("请使用本地启动脚本安装 Playwright 和 Chromium。") from exc
+        raise CollectionError("请使用本地启动脚本安装 Playwright 和浏览器驱动。") from exc
 
     query = urlencode(build_search_params(settings))
     try:
         async with async_playwright() as browser:
-            # 每次只加载一个搜索页，使用可见窗口保留本地登录会话。
-            context = await browser.chromium.launch_persistent_context(profile, headless=False)
+            # 优先复用本机 Chrome / Edge，免去下载 150MB Chromium；每次仅加载单页并保留登录会话。
+            context = await _launch_browser_context(browser, profile)
             try:
                 page = context.pages[0] if context.pages else await context.new_page()
                 await page.goto(
@@ -163,4 +176,4 @@ async def collect_live(
             finally:
                 await context.close()
     except Error as exc:
-        raise CollectionError("浏览器采集失败，请检查本地 Chromium、窗口和网络连接。") from exc
+        raise CollectionError("浏览器采集失败，请检查本地 Chrome/Edge 浏览器、窗口和网络连接。") from exc
