@@ -1,0 +1,44 @@
+"""Wait for local server readiness and open the default web browser."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+import webbrowser
+
+URL = "http://127.0.0.1:8000"
+HEALTH_URL = f"{URL}/health"
+
+
+def open_url(url: str) -> None:
+    if sys.platform == "win32":
+        try:
+            os.startfile(url)  # type: ignore[attr-defined]
+            return
+        except OSError:
+            pass
+        try:
+            subprocess.Popen(["cmd", "/c", "start", "", url])
+            return
+        except OSError:
+            pass
+    webbrowser.open(url)
+
+
+def main() -> None:
+    for _ in range(40):
+        try:
+            with urllib.request.urlopen(HEALTH_URL, timeout=1):
+                pass
+            print(f"\n>>> 服务已就绪，正在自动打开浏览器：{URL} <<<\n", flush=True)
+            open_url(URL)
+            return
+        except OSError:
+            time.sleep(0.5)
+
+
+if __name__ == "__main__":
+    main()

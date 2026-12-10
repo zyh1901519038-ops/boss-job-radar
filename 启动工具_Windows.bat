@@ -64,7 +64,7 @@ if not exist "frontend\dist\index.html" (
 
 echo [4/4] 启动本地服务 http://127.0.0.1:8000 ...
 set PUBLIC_DEMO_MODE=false
-start "" /b ".venv\Scripts\python.exe" -c "import subprocess, time, urllib.request; exec('for _ in range(30):\n try:\n  urllib.request.urlopen(\'http://127.0.0.1:8000/health\', timeout=1).close()\n  subprocess.Popen([\'cmd\', \'/c\', \'start\', \'', \'http://127.0.0.1:8000\'])\n  print(\'\n>>> 服务已就绪，已尝试自动打开浏览器：http://127.0.0.1:8000 <<<\n\', flush=True)\n  break\n except OSError:\n  time.sleep(1)')"
+start "" /b ".venv\Scripts\python.exe" -m backend.open_browser
 ".venv\Scripts\python.exe" -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 if errorlevel 1 goto failure
 exit /b 0
