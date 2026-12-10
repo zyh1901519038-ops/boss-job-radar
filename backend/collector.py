@@ -1,5 +1,7 @@
 import asyncio
+import os
 import re
+import traceback
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -137,14 +139,43 @@ async def read_cards(page: "Page", settings: Settings) -> list[RawJob]:
     return jobs
 
 
+def _windows_browser_executables() -> list[Path]:
+    candidates: list[Path] = []
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        candidates.append(
+            Path(local_app_data) / "Google" / "Chrome" / "Application" / "chrome.exe"
+        )
+    candidates.extend(
+        [
+            Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+            Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
+            Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+            Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
+        ]
+    )
+    return [p for p in candidates if p.exists()]
+
+
 async def _launch_browser_context(browser, profile: Path):
+    profile.mkdir(parents=True, exist_ok=True)
     last_error: Exception | None = None
-    for channel in ("chrome", "msedge", None):
-        kwargs: dict[str, object] = {"headless": False}
-        if channel:
-            kwargs["channel"] = channel
+    attempts: list[dict[str, object]] = [
+        {"headless": False, "channel": "chrome"},
+        {"headless": False, "channel": "msedge"},
+        *[
+            {"headless": False, "executable_path": str(exe)}
+            for exe in _windows_browser_executables()
+        ],
+        {"headless": False},
+    ]
+    for kwargs in attempts:
         try:
-            return await browser.chromium.launch_persistent_context(profile, **kwargs)
+            return await browser.chromium.launch_persistent_context(
+                profile,
+                args=["--no-first-run", "--no-default-browser-check"],
+                **kwargs,
+            )
         except Exception as exc:
             last_error = exc
     raise last_error or CollectionError("未找到可用的 Chrome / Edge / Chromium 浏览器。")
@@ -176,4 +207,11 @@ async def collect_live(
             finally:
                 await context.close()
     except Error as exc:
-        raise CollectionError("浏览器采集失败，请检查本地 Chrome/Edge 浏览器、窗口和网络连接。") from exc
+        traceback.print_exc()
+        first_line = str(exc).strip().splitlines()[0][:180] if str(exc).strip() else ""
+        detail = (
+            f"浏览器采集失败（{first_line}），请检查本地 Chrome/Edge 浏览器、窗口和网络连接。"
+            if first_line
+            else "浏览器采集失败，请检查本地 Chrome/Edge 浏览器、窗口和网络连接。"
+        )
+        raise CollectionError(detail) from exc
