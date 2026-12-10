@@ -1,0 +1,147 @@
+import asyncio
+from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING
+from urllib.parse import urlencode, urljoin, urlsplit
+
+from .config import Settings
+from .models import RawJob
+
+if TYPE_CHECKING:
+    from playwright.async_api import Locator, Page
+
+SEARCH_URL = "https://www.zhipin.com/web/geek/jobs"
+CARDS = ".job-card-wrapper, .job-card-box"
+VERIFY_SELECTORS = (
+    "#nc_1_wrapper",
+    ".nc-container",
+    ".geetest_panel",
+    ".captcha-wrapper",
+    'iframe[src*="captcha"]',
+    ".login-dialog",
+    ".login-register-content",
+)
+
+
+class VerificationRequired(Exception):
+    pass
+
+
+class CollectionError(Exception):
+    pass
+
+
+async def detect_verification(page: "Page") -> str | None:
+    path = urlsplit(page.url).path.lower()
+    if any(part in path for part in ("/login", "/security", "/captcha", "/verify")):
+        return "请在浏览器中完成登录或安全验证。"
+    for selector in VERIFY_SELECTORS:
+        if await page.locator(selector).first.is_visible():
+            return "请在浏览器中完成登录或安全验证。"
+    for message in ("请完成安全验证", "请完成滑块验证", "请先登录后查看"):
+        if await page.get_by_text(message, exact=False).first.is_visible():
+            return "请在浏览器中完成登录或安全验证。"
+    return None
+
+
+async def wait_for_results(
+    page: "Page",
+    on_waiting: Callable[[str], None],
+    on_resumed: Callable[[], None],
+    *,
+    verification_seconds: float = 120,
+    loading_seconds: float = 15,
+    interval: float = 1,
+) -> None:
+    loop = asyncio.get_running_loop()
+    loading_deadline = loop.time() + loading_seconds
+    verification_deadline = None
+    while True:
+        message = await detect_verification(page)
+        now = loop.time()
+        if message and verification_deadline is None:
+            verification_deadline = now + verification_seconds
+            on_waiting(message)
+        if not message and (
+            await page.locator(CARDS).first.is_visible()
+            or await page.get_by_text("暂无相关职位", exact=False).first.is_visible()
+        ):
+            if verification_deadline is not None:
+                on_resumed()
+            return
+        if verification_deadline is not None and now >= verification_deadline:
+            raise VerificationRequired("人工验证等待超时，已保留历史岗位。")
+        if verification_deadline is None and now >= loading_deadline:
+            raise CollectionError("职位列表未能加载，请检查网络或网页显示。")
+        deadline = verification_deadline if verification_deadline is not None else loading_deadline
+        await asyncio.sleep(min(interval, max(0, deadline - now)))
+
+
+async def _text(card: "Locator", selector: str) -> str:
+    element = card.locator(selector).first
+    return (await element.inner_text(timeout=2000)).strip() if await element.count() else ""
+
+
+async def read_cards(page: "Page", settings: Settings) -> list[RawJob]:
+    jobs = []
+    cards = page.locator(CARDS)
+    for index in range(min(await cards.count(), settings.max_items)):
+        card = cards.nth(index)
+        title = await _text(card, ".job-name")
+        company = await _text(card, ".company-name")
+        if not title or not company:
+            continue
+        location = await _text(card, ".job-area")
+        district = location.removeprefix(settings.city).lstrip("·•- ")
+        link = card.locator('a[href*="/job_detail/"]').first
+        href = await link.get_attribute("href", timeout=2000) if await link.count() else None
+        criteria = await card.locator(".job-info .tag-list li").all_inner_texts()
+        tags = await card.locator(".job-card-footer .tag-list li").all_inner_texts()
+        company_parts = await card.locator(".company-tag-list li").all_inner_texts()
+        jobs.append(
+            RawJob(
+                title=title,
+                company=company,
+                city=settings.city,
+                district=district,
+                raw_salary=await _text(card, ".salary"),
+                active_status=await _text(card, ".boss-active-time, .active-time"),
+                experience=criteria[0] if criteria else "",
+                education=criteria[1] if len(criteria) > 1 else "",
+                company_scale=company_parts[-1] if company_parts else "",
+                raw_tags=tags,
+                source_url=urljoin(SEARCH_URL, href) if href else "",
+            )
+        )
+    if not jobs and await cards.count():
+        raise CollectionError("未能识别职位卡片，请检查页面布局。")
+    return jobs
+
+
+async def collect_live(
+    settings: Settings,
+    profile: Path,
+    on_waiting: Callable[[str], None],
+    on_resumed: Callable[[], None],
+) -> list[RawJob]:
+    try:
+        from playwright.async_api import Error, async_playwright
+    except ImportError as exc:
+        raise CollectionError("请使用本地启动脚本安装 Playwright 和 Chromium。") from exc
+
+    query = urlencode({"city": settings.city_code, "query": settings.keyword})
+    try:
+        async with async_playwright() as browser:
+            # 每次只加载一个搜索页，使用可见窗口保留本地登录会话。
+            context = await browser.chromium.launch_persistent_context(profile, headless=False)
+            try:
+                page = context.pages[0] if context.pages else await context.new_page()
+                await page.goto(
+                    f"{SEARCH_URL}?{query}", wait_until="domcontentloaded", timeout=25000
+                )
+                await wait_for_results(page, on_waiting, on_resumed)
+                return await read_cards(page, settings)
+            finally:
+                await context.close()
+    except Error as exc:
+        raise CollectionError("浏览器采集失败，请检查本地 Chromium、窗口和网络连接。") from exc

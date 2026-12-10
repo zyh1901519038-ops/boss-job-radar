@@ -1,0 +1,294 @@
+{
+  "initial": [
+    {
+      "title": "大模型应用工程师",
+      "company": "蓉智云图科技",
+      "city": "成都",
+      "district": "高新区",
+      "raw_salary": "15-25K·14薪",
+      "active_status": "刚刚活跃",
+      "experience": "3-5年",
+      "education": "本科",
+      "company_scale": "100-499人",
+      "raw_tags": [
+        "Python",
+        "RAG",
+        "LangChain"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "负责企业知识库问答、向量检索和模型评估。"
+    },
+    {
+      "title": "AI 产品运营实习生",
+      "company": "锦程数字智能",
+      "city": "成都",
+      "district": "锦江区",
+      "raw_salary": "200-300元/天",
+      "active_status": "今日活跃",
+      "experience": "在校生",
+      "education": "本科",
+      "company_scale": "20-99人",
+      "raw_tags": [
+        "用户调研",
+        "内容运营",
+        "数据分析"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "参与智能客服产品的用户访谈和运营数据复盘。"
+    },
+    {
+      "title": "智能客服实施顾问",
+      "company": "蜀云数科",
+      "city": "成都",
+      "district": "武侯区",
+      "raw_salary": "8-12K",
+      "active_status": "3日内活跃",
+      "experience": "1-3年",
+      "education": "大专",
+      "company_scale": "100-499人",
+      "raw_tags": [
+        "项目实施",
+        "SQL",
+        "智能客服"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "负责客户环境部署、知识库配置及上线培训。"
+    },
+    {
+      "title": "多模态算法工程师",
+      "company": "天府视界科技",
+      "city": "成都",
+      "district": "天府软件园",
+      "raw_salary": "18-30K·15薪",
+      "active_status": "本周活跃",
+      "experience": "3-5年",
+      "education": "硕士",
+      "company_scale": "100-499人",
+      "raw_tags": [
+        "PyTorch",
+        "多模态",
+        "模型评估"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "迭代视觉问答模型并维护离线评测集。"
+    },
+    {
+      "title": "教育智能体产品经理",
+      "company": "青柚教育科技",
+      "city": "成都",
+      "district": "青羊区",
+      "raw_salary": "面议",
+      "active_status": "今日活跃",
+      "experience": "5-10年",
+      "education": "本科",
+      "company_scale": "20-99人",
+      "raw_tags": [
+        "产品设计",
+        "智能体",
+        "需求分析"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "设计面向教师的备课智能体并跟进教学试点。"
+    },
+    {
+      "title": "语音数据标注实习生",
+      "company": "声谷互联",
+      "city": "成都",
+      "district": "高新区",
+      "raw_salary": "150-220元/天",
+      "active_status": "刚刚活跃",
+      "experience": "在校生",
+      "education": "大专",
+      "company_scale": "20-99人",
+      "raw_tags": [
+        "语音标注",
+        "质量检查",
+        "数据治理"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "标注川渝口音语音片段并检查转写质量。"
+    },
+    {
+      "title": "AI 平台后端负责人",
+      "company": "天府矩阵科技",
+      "city": "成都",
+      "district": "天府软件园",
+      "raw_salary": "25-40K·16薪",
+      "active_status": "3日内活跃",
+      "experience": "5-10年",
+      "education": "本科",
+      "company_scale": "500-999人",
+      "raw_tags": [
+        "Go",
+        "Kubernetes",
+        "模型服务"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "搭建多租户模型服务，负责容量规划和可观测性。"
+    },
+    {
+      "title": "知识库运营专员",
+      "company": "岸芷数字",
+      "city": "成都",
+      "district": "锦江区",
+      "raw_salary": "6000-9000元/月",
+      "active_status": "本周活跃",
+      "experience": "1-3年",
+      "education": "本科",
+      "company_scale": "20-99人",
+      "raw_tags": [
+        "知识库",
+        "文档管理",
+        "内容运营"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "整理售后帮助文档，维护检索标签与内容质量。"
+    },
+    {
+      "title": "智能质检解决方案工程师",
+      "company": "智检工坊",
+      "city": "成都",
+      "district": "武侯区",
+      "raw_salary": "20-30W/年",
+      "active_status": "今日活跃",
+      "experience": "3-5年",
+      "education": "本科",
+      "company_scale": "100-499人",
+      "raw_tags": [
+        "OpenCV",
+        "项目交付",
+        "视觉检测"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "面向制造企业完成缺陷检测方案验证和现场交付。"
+    },
+    {
+      "title": "AI 工作流开发工程师",
+      "company": "青川智创",
+      "city": "成都",
+      "district": "青羊区",
+      "raw_salary": "12-19K",
+      "active_status": "刚刚活跃",
+      "experience": "1-3年",
+      "education": "本科",
+      "company_scale": "20-99人",
+      "raw_tags": [
+        "Python",
+        "工作流编排",
+        "API 集成"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "连接企业表单与知识库，开发自动化办公工作流。"
+    },
+    {
+      "title": "数据治理开发工程师",
+      "company": "数行蓉城",
+      "city": "成都",
+      "district": "高新区",
+      "raw_salary": "11-17K·13薪",
+      "active_status": "3日内活跃",
+      "experience": "3-5年",
+      "education": "本科",
+      "company_scale": "100-499人",
+      "raw_tags": [
+        "SQL",
+        "数据治理",
+        "数据质量"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "建设训练数据质量规则及数据血缘监控。"
+    },
+    {
+      "title": "模型评测工程师",
+      "company": "群峰智能",
+      "city": "成都",
+      "district": "天府软件园",
+      "raw_salary": "14-21K",
+      "active_status": "本周活跃",
+      "experience": "1-3年",
+      "education": "本科",
+      "company_scale": "100-499人",
+      "raw_tags": [
+        "模型评估",
+        "测试设计",
+        "Python"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "建设模型回归评测集，分析回答准确率和覆盖率。"
+    }
+  ],
+  "incremental": [
+    {
+      "title": "医疗知识库工程师",
+      "company": "蓉杏智能",
+      "city": "成都",
+      "district": "武侯区",
+      "raw_salary": "16-24K·14薪",
+      "active_status": "今日活跃",
+      "experience": "3-5年",
+      "education": "本科",
+      "company_scale": "100-499人",
+      "raw_tags": [
+        "知识图谱",
+        "RAG",
+        "数据脱敏"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "维护医学术语库和面向内部人员的检索应用。"
+    },
+    {
+      "title": "企业智能体实施工程师",
+      "company": "锦云协作",
+      "city": "成都",
+      "district": "锦江区",
+      "raw_salary": "10-16K",
+      "active_status": "刚刚活跃",
+      "experience": "1-3年",
+      "education": "本科",
+      "company_scale": "20-99人",
+      "raw_tags": [
+        "智能体",
+        "项目实施",
+        "API 集成"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "配置审批和客户服务智能体，组织上线验收。"
+    },
+    {
+      "title": "AI 产品设计师",
+      "company": "青羊像素研究所",
+      "city": "成都",
+      "district": "青羊区",
+      "raw_salary": "13-20K",
+      "active_status": "3日内活跃",
+      "experience": "3-5年",
+      "education": "本科",
+      "company_scale": "20-99人",
+      "raw_tags": [
+        "交互设计",
+        "用户调研",
+        "原型设计"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "设计生成式应用的对话体验和任务反馈流程。"
+    },
+    {
+      "title": "推理性能工程师",
+      "company": "天府灵栈",
+      "city": "成都",
+      "district": "天府软件园",
+      "raw_salary": "22-34K·15薪",
+      "active_status": "本周活跃",
+      "experience": "3-5年",
+      "education": "硕士",
+      "company_scale": "100-499人",
+      "raw_tags": [
+        "CUDA",
+        "模型部署",
+        "性能优化"
+      ],
+      "source_url": "https://www.zhipin.com/chengdu/",
+      "description": "优化模型并发推理的吞吐量、延迟与显存占用。"
+    }
+  ]
+}
