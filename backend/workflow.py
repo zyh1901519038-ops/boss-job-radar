@@ -105,11 +105,21 @@ class Workflow:
             begin(1)
             if options.simulate_captcha:
                 raise VerificationRequired(CAPTCHA_MESSAGE)
+            path_note = {"text": ""}
             if live:
+
+                def note(message: str) -> None:
+                    step.detail = message
+                    path_note["text"] = message
+
                 raw_payloads = [
                     raw.model_dump()
                     for raw in await collect_live(
-                        settings, self.data_dir / "browser_profile", waiting, resumed
+                        settings,
+                        self.data_dir / "browser_profile",
+                        waiting,
+                        resumed,
+                        on_note=note,
                     )
                 ]
             else:
@@ -117,7 +127,8 @@ class Workflow:
             run.fetched_count = len(raw_payloads)
             source = "live" if live else "demo"
             label = "公开职位卡片" if live else "基准演示样本"
-            complete("success", f"已接入 {len(raw_payloads)} 条{label}。")
+            suffix = f"；{path_note['text'].rstrip('。')}" if path_note["text"] else ""
+            complete("success", f"已接入 {len(raw_payloads)} 条{label}{suffix}。")
 
             begin(2)
             limit = asyncio.Semaphore(4)

@@ -350,7 +350,7 @@ def test_cloud_live_returns_notice(client):
 def test_live_polling_and_captcha_timeout(root, monkeypatch):
     release, collecting, saved = Event(), Event(), Event()
 
-    async def blocked(settings, profile, on_waiting, on_resumed):
+    async def blocked(settings, profile, on_waiting, on_resumed, **_kwargs):
         assert settings.city == "全国"
         assert profile == root / "data" / "browser_profile"
         on_waiting("请手动完成验证。")
@@ -387,35 +387,30 @@ def test_live_polling_and_captcha_timeout(root, monkeypatch):
 
 @pytest.mark.parametrize("verified", [True, False])
 def test_verification_wait_callbacks(monkeypatch, verified):
-    class Ready:
-        @property
-        def first(self):
-            return self
+    state = {"loops": 0}
 
-        async def is_visible(self):
-            return True
+    async def ready(_page):
+        state["loops"] += 1
+        # 前两轮尚未渲染，第三轮列表出现（模拟人工验证后恢复）。
+        return verified and state["loops"] > 2
 
-    class Page:
-        def locator(self, selector):
-            return Ready()
+    async def detect(_page):
+        return None if state["loops"] > 2 else "请人工验证。"
 
-    attempts = 0
-    events = []
-
-    async def detect(_):
-        nonlocal attempts
-        attempts += 1
-        return None if verified and attempts > 1 else "请人工验证。"
-
+    monkeypatch.setattr("backend.collector.cards_ready", ready)
     monkeypatch.setattr("backend.collector.detect_verification", detect)
 
+    events = []
+
     async def wait():
+        # Windows 的 asyncio 定时器粒度约 15ms，等待窗口要留足，否则会在
+        # 第三轮渲染前就触发超时。
         await wait_for_results(
-            Page(),
+            object(),
             events.append,
             lambda: events.append("已恢复。"),
-            verification_seconds=0.01,
-            interval=0.001,
+            verification_seconds=0.6,
+            interval=0.02,
         )
 
     if verified:
@@ -425,6 +420,31 @@ def test_verification_wait_callbacks(monkeypatch, verified):
         with pytest.raises(VerificationRequired):
             asyncio.run(wait())
         assert events == ["请人工验证。"]
+
+
+def test_cards_visible_wins_over_stale_login_dialog(monkeypatch):
+    """列表已渲染时，即使页面上还有登录浮层也必须继续采集，不能卡住。"""
+
+    async def ready(_page):
+        return True
+
+    async def detect(_page):
+        raise AssertionError("列表已就绪时不应再判定登录/验证")
+
+    monkeypatch.setattr("backend.collector.cards_ready", ready)
+    monkeypatch.setattr("backend.collector.detect_verification", detect)
+
+    events: list[str] = []
+    asyncio.run(
+        wait_for_results(
+            object(),
+            events.append,
+            lambda: events.append("已恢复。"),
+            verification_seconds=0.01,
+            interval=0.001,
+        )
+    )
+    assert events == []
 
 
 def test_prd_placeholder_and_reading(client, root):

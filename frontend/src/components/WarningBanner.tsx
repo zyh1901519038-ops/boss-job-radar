@@ -21,15 +21,17 @@ export function WarningBanner({
   onRetryDemo,
 }: WarningBannerProps) {
   const isWaitingHuman = activeRun?.status === 'waiting_human_verify';
+  const isSessionExpired = activeWarning?.code === 'session_expired';
   const isCaptchaWarning =
-    activeRun?.status === 'warning_captcha' || activeWarning !== null;
+    activeRun?.status === 'warning_captcha' || (activeWarning !== null && !isSessionExpired);
 
   const warningText =
-    activeRun?.warning_message ||
+    (isSessionExpired ? activeWarning?.message : activeRun?.warning_message) ||
     activeWarning?.message ||
     '检测到 BOSS 直聘安全验证，已停止本次采集并保留历史岗位。';
 
-  const showCaptchaBanner = (isWaitingHuman || isCaptchaWarning) && !dismissedWarning;
+  const showCaptchaBanner =
+    (isWaitingHuman || isCaptchaWarning || isSessionExpired) && !dismissedWarning;
 
   if (!showCaptchaBanner && !cloudNotice) {
     return null;
@@ -50,23 +52,37 @@ export function WarningBanner({
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-amber-950">
-                  {isWaitingHuman ? '等待人工完成浏览器安全验证' : '风控安全验证告警（已自动容灾）'}
+                  {isSessionExpired
+                    ? '登录态已失效（定时采集会中断）'
+                    : isWaitingHuman
+                      ? '等待人工完成浏览器安全验证'
+                      : '风控安全验证告警（已自动容灾）'}
                 </span>
                 <span className="rounded bg-amber-200/70 px-1.5 py-0.5 font-mono text-[11px] font-medium text-amber-900">
-                  {isWaitingHuman ? 'WAITING_HUMAN_VERIFY' : 'CAPTCHA_REQUIRED'}
+                  {isSessionExpired
+                    ? 'SESSION_EXPIRED'
+                    : isWaitingHuman
+                      ? 'WAITING_HUMAN_VERIFY'
+                      : 'CAPTCHA_REQUIRED'}
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-amber-900/90">
-                {warningText} 系统已自动保留数据库中的全部历史可用岗位数据，不会清空现有看板。
-                {isWaitingHuman
+                {warningText}
+                {isSessionExpired
+                  ? ' 在本机运行 python tools/login_once.py 重新扫码即可恢复，恢复后本提示自动消失；数据库中的历史岗位不会受影响。'
+                  : ' 系统已自动保留数据库中的全部历史可用岗位数据，不会清空现有看板。'}
+                {!isSessionExpired && isWaitingHuman
                   ? ' 请在本地弹出的 Chromium 浏览器窗口中完成滑块或登录验证，工作流将自动恢复。'
-                  : ' 如在本地采集模式，请前往浏览器完成验证后重试；公网演示模式可点击右侧按钮恢复标准演练。'}
+                  : ''}
+                {!isSessionExpired && !isWaitingHuman
+                  ? ' 如在本地采集模式，请前往浏览器完成验证后重试；公网演示模式可点击右侧按钮恢复标准演练。'
+                  : ''}
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
-            {!isWaitingHuman && (
+            {!isWaitingHuman && !isSessionExpired && (
               <button
                 type="button"
                 onClick={onRetryDemo}

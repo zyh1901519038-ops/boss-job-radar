@@ -146,8 +146,21 @@ class DemoOptions(BaseModel):
 
 class ActiveWarning(BaseModel):
     level: Literal["warning"] = "warning"
-    code: Literal["captcha_required"] = "captcha_required"
+    code: Literal["captcha_required", "session_expired"] = "captcha_required"
     message: str
+
+
+SessionStage = Literal["cached", "refreshed", "expired", "skipped"]
+
+
+class SessionCheck(BaseModel):
+    """一次登录态自检的结果，用于周检与告警展示。"""
+
+    checked_at: str
+    ok: bool
+    stage: SessionStage
+    code: int | None = None
+    message: str = ""
 
 
 class Health(BaseModel):

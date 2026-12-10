@@ -135,8 +135,24 @@ export interface DemoOptions {
 
 export interface ActiveWarning {
   level: 'warning';
-  code: 'captcha_required';
+  code: 'captcha_required' | 'session_expired';
   message: string;
+}
+
+export type SessionStage = 'cached' | 'refreshed' | 'expired' | 'skipped';
+
+export interface SessionCheck {
+  checked_at: string;
+  ok: boolean;
+  stage: SessionStage;
+  code: number | null;
+  message: string;
+}
+
+export interface SessionStatus {
+  last_check: SessionCheck | null;
+  next_check: string | null;
+  auto_check_enabled: boolean;
 }
 
 export interface Overview {

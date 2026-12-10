@@ -7,6 +7,7 @@ import { Header } from './components/Header';
 import { JobsSection } from './components/JobsSection';
 import { KpiStrip } from './components/KpiStrip';
 import { PrdModal } from './components/PrdModal';
+import { SessionStatusBar } from './components/SessionStatusBar';
 import { WarningBanner } from './components/WarningBanner';
 import { WorkflowPipeline } from './components/WorkflowPipeline';
 import type {
@@ -19,6 +20,7 @@ import type {
   JobList,
   Overview,
   PrdDocument,
+  SessionStatus,
   WorkflowRun,
 } from './types';
 
@@ -39,6 +41,8 @@ export default function App() {
 
   const [isDemoRunning, setIsDemoRunning] = useState(false);
   const [isLiveRunning, setIsLiveRunning] = useState(false);
+  const [sessionStatus, setSessionStatus] = useState<SessionStatus | null>(null);
+  const [isSessionChecking, setIsSessionChecking] = useState(false);
 
   const [cloudNotice, setCloudNotice] = useState<string | null>(null);
   const [dismissedWarning, setDismissedWarning] = useState(false);
@@ -94,6 +98,16 @@ export default function App() {
     }
   }, []);
 
+  const fetchSessionStatus = useCallback(async () => {
+    try {
+      const status = await api.getSessionStatus();
+      setSessionStatus(status);
+      return status;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const refreshAll = useCallback(async () => {
     await Promise.all([fetchOverviewAndRuns(), fetchJobs(filtersRef.current)]);
   }, [fetchOverviewAndRuns, fetchJobs]);
@@ -103,7 +117,11 @@ export default function App() {
     let active = true;
     (async () => {
       try {
-        await Promise.all([fetchOverviewAndRuns(), fetchJobs({ sort: 'newest' })]);
+        await Promise.all([
+          fetchOverviewAndRuns(),
+          fetchJobs({ sort: 'newest' }),
+          fetchSessionStatus(),
+        ]);
       } catch (err) {
         if (active) {
           showToast('error', err instanceof Error ? err.message : '初始化数据加载失败');
@@ -115,7 +133,7 @@ export default function App() {
       if (pollTimerRef.current) window.clearInterval(pollTimerRef.current);
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
-  }, [fetchOverviewAndRuns, fetchJobs, showToast]);
+  }, [fetchOverviewAndRuns, fetchJobs, fetchSessionStatus, showToast]);
 
   // Re-fetch jobs when filters change
   const isFirstFilterRun = useRef(true);
@@ -256,6 +274,29 @@ export default function App() {
     }
   };
 
+  const handleCheckSession = async () => {
+    if (!sessionStatus?.auto_check_enabled) return;
+    setIsSessionChecking(true);
+    try {
+      const check = await api.checkSession();
+      setSessionStatus((prev) =>
+        prev
+          ? { ...prev, last_check: check }
+          : { last_check: check, next_check: null, auto_check_enabled: true }
+      );
+      await fetchOverviewAndRuns();
+      if (check.ok) {
+        showToast('success', 'BOSS 登录态有效，可正常执行采集');
+      } else {
+        showToast('error', check.message || 'BOSS 登录态已过期，请重新扫码登录');
+      }
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : '登录态自检失败');
+    } finally {
+      setIsSessionChecking(false);
+    }
+  };
+
   const handleOpenPrd = async () => {
     setPrdOpen(true);
     if (prdDoc) return;
@@ -298,6 +339,12 @@ export default function App() {
         />
 
         <KpiStrip overview={overview} />
+
+        <SessionStatusBar
+          sessionStatus={sessionStatus}
+          checking={isSessionChecking}
+          onCheckNow={handleCheckSession}
+        />
 
         <WorkflowPipeline
           displayRun={displayRun}

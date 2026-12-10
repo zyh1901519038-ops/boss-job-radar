@@ -143,19 +143,25 @@
 | `POST /api/runs/demo` | 触发演示工作流（支持 `simulate_new_batch`、`simulate_captcha`） |
 | `POST /api/runs/live` | 触发本地真实抓取（云端模式返回优雅说明 `cloud_demo_notice`，本地模式异步执行） |
 | `GET /api/config` / `PUT /api/config` | 读取脱敏配置与更新监控目标/定时/LLM 参数（支持 `clear_api_key`） |
+| `GET /api/session/status` / `POST /api/session/check` | 查询本地 BOSS 登录态周检状态与触发即时自检（公网演示模式返回 `auto_check_enabled=false` / `409`） |
 | `GET /api/docs/prd` | 读取根目录 `README_PRD.md` 供前端弹窗内置展示 |
 
 ---
 
 ## 第五章：关键技术难题与工程取舍复盘
 
-### 5.1 难题一：BOSS 直聘滑块 / 登录风控的合规应对与 Human-in-the-Loop 设计
+### 5.1 难题一：页面门槛与数据接口分层复盘，以及「接口优先 + 浏览器兜底 + 登录态周检」方案
 
-- **问题现象**：招聘平台对无头浏览器、高频翻页与云端机房 IP 存在严格风控，容易弹出极验/滑块验证码或登录墙；若强行绕过既不合规，也极易导致账号异常。
-- **工程取舍**：
-  1. **坚持合规低频采集**：本地模式采用 Playwright 有头持久化上下文（`launch_persistent_context(..., headless=False)`），保留本地登录态且每次仅加载单页搜索结果。
-  2. **人机协同挂起（Human-in-the-Loop）**：采集器实时检测 7 类验证码/登录弹窗 DOM 选择器及中文提示文案；一旦命中，立即将工作流置为 `waiting_human_verify` 并通过前端顶部琥珀黄横幅引导用户在本地浏览器手动完成验证（默认等待 120 秒），验证通过后自动切回 `running` 继续抓取。
-  3. **零数据丢失容灾**：若等待超时或触发风控，工作流标记为 `warning_captcha` 并跳过后续写入节点，**绝不清空或污染数据库中的历史可用岗位**。
+- **实测发现（页面门槛与数据接口分层）**：
+  - 初期排查 `/web/geek/jobs` 命中 `code=37` 与 `_security_check` 时，曾一度判断为 Playwright 自动化指纹暴露。经 `patchright` + 真实 Chrome 9 项指纹自检（`cdpLeak=false`、WebGL 为真实显卡、sannysoft 全绿）实测验证后，确认真实拦路机制分为三层：
+    1. **反自动化指纹并非主因**：消除 CDP 侧信道并使用持久化真 Chrome profile 后，浏览器环境本身已通过主流指纹检测；
+    2. **页面层存在强引导与风控门槛**：直接访问 `/web/geek/jobs` 会被强制跳转至 `/web/geek/guide`（简历引导页）或触发安全验证；同时登录弹窗容器 `.login-dialog` 常驻 DOM，若沿用「先判登录弹窗、后判卡片就绪」的旧逻辑，即使职位列表已渲染也会持续误判并卡死至 120s 超时；
+    3. **数据接口层在有效登录态下直接放行**：直连 `/wapi/zpgeek/search/joblist.json` 返回 `code=0` 与完整分页数据，无需承担整页渲染与页面引导跳转开销。
+- **工程方案与取舍**：
+  1. **接口直连优先（`backend/boss_api.py`）**：默认 `BOSS_SOURCE=auto` 优先读取本地缓存会话（`data/.session.json`，默认 TTL 900 秒，过期才短暂启动浏览器首页刷新 cookie），通过 `httpx` 直连 `/wapi/zpgeek/search/joblist.json` 分页采集（缓存命中约 **1.6s** 获取 20 条，支持翻页至 `max_items`），大幅提升稳定性与响应速度。
+  2. **持久化 Chrome 浏览器兜底与卡片优先判定（`backend/collector.py` & `backend/stealth.py`）**：当接口直连失败或会话异常时，自动回退至 `patchright` + 本机真 Chrome 持久化 profile；执行「首页预热 → 温和行为补帧 → 卡片优先等待（`cards_ready` 优先级高于登录/验证信号）→ 滚动分页（最多 4 轮，连续无新增卡片即提前停止）」流程。若命中真实安全验证或登录墙，自动进入 120s 人机协同挂起（`waiting_human_verify`）与风控冷却期保护，超时安全终止并 100% 保留历史库。
+  3. **私有区薪资图标字体解码与正则校验（`decode_salary`）**：浏览器列表页 `span.job-salary` 中的数字采用 Unicode 私有区码位（默认 `U+E031` 起连续 10 位映射 `0-9`，支持 `BOSS_SALARY_DIGIT_BASE` 覆盖）。采集器先完成码位还原并过滤未知私有区字符，再对解码结果执行薪酬语法正则与区间合理性校验；若平台轮换字体基准导致异常乱码，则直接置空 `""` 避免脏数据入库。
+  4. **登录态周检与闭环告警（`backend/session_health.py`）**：本地采集模式下独立调度每周登录态巡检（默认周一 09:00），并暴露 `GET /api/session/status` 与 `POST /api/session/check` 供前端展示与一键自检；服务启动时采用 `allow_refresh=False` 仅读缓存快检、绝不弹窗扰民；检测到登录态失效后通过顶部 `SESSION_EXPIRED` 告警与 `tools/login_once.py` 引导快速续期。
 
 ### 5.2 难题二：列表页缺失精确“发布时间”的调研发现与替代方案
 
@@ -177,8 +183,8 @@
 - **问题现象**：如果只做本地脚本，面试官无法零成本在线体验；如果只做云端部署，数据中心 IP 又会被招聘平台直接拦截。
 - **工程取舍**：
   - 通过单一环境变量 `PUBLIC_DEMO_MODE` 实现**同一套代码、双形态运行**：
-    - **公网演示模式（`PUBLIC_DEMO_MODE=true`）**：部署于云端容器，启动即自动预置基准演示样本，支持「标准演练 / 增量新批次 / 滑块风控容灾」全链路体验；访客填入的自定义 API Key 仅存在内存 `HttpOnly` 会话中（上限 128 会话 LRU），绝不落盘或泄露给其他访客；点击【立即抓取】时优雅提示并引导使用演示或本地版。
-    - **本地采集模式（`PUBLIC_DEMO_MODE=false`）**：通过 Windows/Mac 双击脚本一键启动，支持真实浏览器低频抓取与本地 `config.json` 原子持久化。
+    - **公网演示模式（`PUBLIC_DEMO_MODE=true`）**：部署于云端容器，启动即自动预置基准演示样本，支持「标准演练 / 增量新批次 / 滑块风控容灾」全链路体验；绝不触发浏览器启动或登录态自检；访客填入的自定义 API Key 仅存在内存 `HttpOnly` 会话中（上限 128 会话 LRU），绝不落盘或泄露给其他访客；点击【立即抓取】时优雅提示并引导使用演示或本地版。
+    - **本地采集模式（`PUBLIC_DEMO_MODE=false`）**：通过 Windows/Mac 双击脚本一键启动，支持「接口直连优先 + 持久化 Chrome 兜底」低频采集、每周登录态巡检与本地 `config.json` 原子持久化。
 
 ---
 

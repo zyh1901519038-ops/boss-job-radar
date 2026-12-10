@@ -11,3 +11,9 @@ data/browser_profile/
 data/.tmp/
 .pytest_cache/
 
+data/diag_profile/
+data/diag/
+data/.risk-cooldown.json
+tools/*.log
+data/.session.json
+pytest-of-*/

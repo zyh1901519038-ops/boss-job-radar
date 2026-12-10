@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .models import CleanedJob, JobDetail, JobFilters, JobList, WorkflowRun
+from .models import CleanedJob, JobDetail, JobFilters, JobList, SessionCheck, WorkflowRun
 
 CHINA = ZoneInfo("Asia/Shanghai")
 
@@ -48,6 +48,11 @@ class Storage:
                 );
                 CREATE INDEX IF NOT EXISTS workflow_runs_started
                     ON workflow_runs(started_at DESC);
+                CREATE TABLE IF NOT EXISTS session_checks (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    checked_at TEXT NOT NULL,
+                    payload TEXT NOT NULL
+                );
             """)
 
     def counts(self) -> tuple[int, int]:
@@ -233,3 +238,19 @@ class Storage:
                 "SELECT payload FROM workflow_runs WHERE run_id = ?", (run_id,)
             ).fetchone()
         return WorkflowRun.model_validate_json(row["payload"]) if row is not None else None
+
+    def save_session_check(self, check: SessionCheck) -> None:
+        with self.connect() as db:
+            db.execute(
+                """
+                INSERT INTO session_checks (id, checked_at, payload) VALUES (1, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    checked_at = excluded.checked_at, payload = excluded.payload
+            """,
+                (check.checked_at, check.model_dump_json()),
+            )
+
+    def session_check(self) -> SessionCheck | None:
+        with self.connect() as db:
+            row = db.execute("SELECT payload FROM session_checks WHERE id = 1").fetchone()
+        return SessionCheck.model_validate_json(row["payload"]) if row is not None else None

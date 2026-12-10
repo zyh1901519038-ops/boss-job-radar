@@ -40,11 +40,13 @@ from .models import (
     LiveAccepted,
     Overview,
     PrdDocument,
+    SessionCheck,
     TriggerType,
     WorkflowRun,
 )
 from .open_browser import start_browser_opener
 from .scheduler import DailyScheduler
+from .session_health import probe_session
 from .storage import Storage
 from .workflow import Workflow
 
@@ -109,6 +111,8 @@ def create_app(
     sessions: OrderedDict[str, tuple[str, str, str]] = OrderedDict()
     live_task: asyncio.Task | None = None
     active_tasks: set[asyncio.Task] = set()
+    session_state: SessionCheck | None = None
+    profile_dir = data_dir / "browser_profile"
     allowed_urls = {
         DEFAULT_LLM_URL,
         *(
@@ -140,7 +144,15 @@ def create_app(
             task, _ = start_live("scheduled")
             await task
 
-    scheduler = DailyScheduler(scheduled)
+    async def run_session_check() -> SessionCheck:
+        """登录态自检：允许刷新会话（会短暂开一次浏览器首页）。"""
+        nonlocal session_state
+        check = await probe_session(profile_dir, allow_refresh=True)
+        session_state = check
+        storage.save_session_check(check)
+        return check
+
+    scheduler = DailyScheduler(scheduled, None if public else run_session_check)
 
     def start_live(trigger: TriggerType) -> tuple[asyncio.Task, WorkflowRun]:
         nonlocal live_task
@@ -152,9 +164,16 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        nonlocal config
+        nonlocal config, session_state
         config = load_config(config_path, public)
         storage.initialize()
+        session_state = storage.session_check()
+        if not public:
+            # 启动只读缓存做一次快速探测，不弹浏览器、不误报失效。
+            quick = await probe_session(profile_dir, allow_refresh=False)
+            if quick.stage != "skipped":
+                session_state = quick
+                storage.save_session_check(quick)
         if storage.counts()[0] == 0:
             demo_settings = config.model_copy(
                 update={
@@ -206,21 +225,22 @@ def create_app(
             next_run_time=scheduler.next_run_time(),
         )
 
+    def active_warning(run: WorkflowRun | None) -> ActiveWarning | None:
+        """告警优先级：等人验证 > 登录态失效 > 上一次采集的风控告警。"""
+        if run and run.status == "waiting_human_verify" and run.warning_message:
+            return ActiveWarning(message=run.warning_message)
+        if session_state is not None and not session_state.ok:
+            return ActiveWarning(code="session_expired", message=session_state.message)
+        if run and run.status == "warning_captcha" and run.warning_message:
+            return ActiveWarning(message=run.warning_message)
+        return None
+
     @app.get("/api/overview", response_model=Overview)
     async def overview():
         jobs = storage.jobs(JobFilters()).items
         lower = [job.salary_min_k for job in jobs if job.salary_min_k is not None]
         upper = [job.salary_max_k for job in jobs if job.salary_max_k is not None]
         run = next(iter(storage.runs()), None)
-        warning = (
-            ActiveWarning(message=run.warning_message)
-            if (
-                run
-                and run.status in {"waiting_human_verify", "warning_captcha"}
-                and run.warning_message
-            )
-            else None
-        )
         return Overview(
             public_demo_mode=public,
             city=config.city,
@@ -235,7 +255,7 @@ def create_app(
             schedule_time=config.schedule_time,
             next_run_time=scheduler.next_run_time(),
             last_run=run,
-            active_warning=warning,
+            active_warning=active_warning(run),
         )
 
     @app.get("/api/jobs", response_model=JobList)
@@ -328,6 +348,21 @@ def create_app(
     @app.get("/api/runs", response_model=list[WorkflowRun])
     async def runs():
         return storage.runs()
+
+    @app.get("/api/session/status")
+    async def session_status():
+        """登录态自检现状：最近一次结论 + 下次例行检查时间。"""
+        return {
+            "last_check": session_state.model_dump() if session_state else None,
+            "next_check": scheduler.next_session_run_time(),
+            "auto_check_enabled": not public,
+        }
+
+    @app.post("/api/session/check", response_model=SessionCheck)
+    async def session_check_now():
+        if public:
+            raise HTTPException(409, "公网演示模式不支持登录态自检。")
+        return await run_session_check()
 
     @app.post("/api/runs/demo", response_model=WorkflowRun)
     async def run_demo(request: Request, options: DemoOptions | None = None):

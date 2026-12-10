@@ -8,6 +8,8 @@ import type {
   LiveRunResponse,
   Overview,
   PrdDocument,
+  SessionCheck,
+  SessionStatus,
   WorkflowRun,
 } from './types';
 
@@ -105,4 +107,11 @@ export const api = {
     }),
 
   getPrd: () => request<PrdDocument>('/api/docs/prd'),
+
+  getSessionStatus: () => request<SessionStatus>('/api/session/status'),
+
+  checkSession: () =>
+    request<SessionCheck>('/api/session/check', {
+      method: 'POST',
+    }),
 };

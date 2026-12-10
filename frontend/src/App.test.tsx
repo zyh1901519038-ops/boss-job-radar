@@ -8,6 +8,8 @@ import type {
   JobList,
   Overview,
   PrdDocument,
+  SessionCheck,
+  SessionStatus,
   WorkflowRun,
 } from './types';
 
@@ -203,11 +205,32 @@ function createFetchMock(overrides?: {
   runs?: WorkflowRun[];
   jobs?: JobList;
   config?: ConfigView;
+  sessionStatus?: SessionStatus;
+  onSessionCheck?: () => Promise<SessionCheck> | SessionCheck;
 }) {
   const overview = overrides?.overview ?? BASE_OVERVIEW;
   const runs = overrides?.runs ?? [BASE_RUN, OLDER_RUN];
   const jobs = overrides?.jobs ?? BASE_JOBS;
   const config = overrides?.config ?? BASE_CONFIG;
+  const sessionStatus: SessionStatus =
+    overrides?.sessionStatus ??
+    (overview.public_demo_mode
+      ? {
+          last_check: null,
+          next_check: null,
+          auto_check_enabled: false,
+        }
+      : {
+          last_check: {
+            checked_at: '2026-12-11 09:00:00',
+            ok: true,
+            stage: 'cached',
+            code: 0,
+            message: '登录态有效',
+          },
+          next_check: '2026-12-14T09:00:00+08:00',
+          auto_check_enabled: true,
+        });
 
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input.toString();
@@ -215,6 +238,22 @@ function createFetchMock(overrides?: {
 
     if (url === '/api/overview') return mockJson(overview);
     if (url === '/api/runs') return mockJson(runs);
+    if (url === '/api/session/status' && method === 'GET') return mockJson(sessionStatus);
+    if (url === '/api/session/check' && method === 'POST') {
+      if (!sessionStatus.auto_check_enabled) {
+        return mockJson({ detail: '公网演示模式不支持登录态自检。' }, 409);
+      }
+      const result: SessionCheck = overrides?.onSessionCheck
+        ? await overrides.onSessionCheck()
+        : {
+            checked_at: '2026-12-11 09:30:00',
+            ok: true,
+            stage: 'refreshed',
+            code: 0,
+            message: '登录态已刷新且有效',
+          };
+      return mockJson(result);
+    }
     if (url.startsWith('/api/jobs/job_key_')) return mockJson(JOB_DETAIL);
     if (url.startsWith('/api/jobs')) return mockJson(jobs);
     if (url === '/api/config' && method === 'GET') return mockJson(config);
@@ -645,5 +684,134 @@ describe('BOSS 岗位智能监控雷达前端控制台', () => {
       expect(href).not.toContain('education=');
       expect(href).not.toContain('skill=');
     });
+  });
+
+  it('18. 每周自检发现登录态失效时渲染 SESSION_EXPIRED 告警并给出修复命令', async () => {
+    const fetchMock = createFetchMock({
+      overview: {
+        ...BASE_OVERVIEW,
+        active_warning: {
+          level: 'warning',
+          code: 'session_expired',
+          message: 'BOSS 登录态已失效（业务码 37），定时采集会持续失败。',
+        },
+      },
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    const banner = await screen.findByTestId('captcha-warning-banner');
+    expect(banner).toHaveTextContent('登录态已失效');
+    expect(banner).toHaveTextContent('SESSION_EXPIRED');
+    expect(banner).toHaveTextContent('login_once.py');
+    expect(banner).not.toHaveTextContent('重新运行演练');
+    expect(screen.getByText('大模型应用工程师')).toBeInTheDocument();
+  });
+
+  it('19. 公网演示模式下登录态模块展示免登录说明且不展示自检按钮', async () => {
+    const fetchMock = createFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    const card = await screen.findByTestId('session-status-card');
+    expect(card).toHaveTextContent('公网演示模式 · 免登录');
+    expect(within(card).queryByRole('button', { name: /立即自检/ })).not.toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(([url]) => url === '/api/session/check')
+    ).toBe(false);
+  });
+
+  it('20. 本地采集模式下展示登录态有效状态、上次检查与下次周检时间', async () => {
+    const fetchMock = createFetchMock({
+      overview: { ...BASE_OVERVIEW, public_demo_mode: false },
+      sessionStatus: {
+        last_check: {
+          checked_at: '2026-12-11 09:00:00',
+          ok: true,
+          stage: 'cached',
+          code: 0,
+          message: '登录态有效',
+        },
+        next_check: '2026-12-14T09:00:00+08:00',
+        auto_check_enabled: true,
+      },
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    const card = await screen.findByTestId('session-status-card');
+    expect(card).toHaveTextContent('有效');
+    expect(card).toHaveTextContent('2026-12-11 09:00');
+    expect(card).toHaveTextContent('2026-12-14 09:00');
+    expect(within(card).getByRole('button', { name: /立即自检/ })).toBeEnabled();
+  });
+
+  it('21. 本地采集模式下展示登录态已过期状态与过期原因', async () => {
+    const fetchMock = createFetchMock({
+      overview: { ...BASE_OVERVIEW, public_demo_mode: false },
+      sessionStatus: {
+        last_check: {
+          checked_at: '2026-12-11 08:45:00',
+          ok: false,
+          stage: 'expired',
+          code: 37,
+          message: 'BOSS 登录态已失效，请重新扫码登录',
+        },
+        next_check: '2026-12-14T09:00:00+08:00',
+        auto_check_enabled: true,
+      },
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    const card = await screen.findByTestId('session-status-card');
+    expect(card).toHaveTextContent('已过期');
+    expect(card).toHaveTextContent('2026-12-11 08:45');
+    expect(card).toHaveTextContent('BOSS 登录态已失效，请重新扫码登录');
+  });
+
+  it('22. 本地采集模式点击立即自检触发 POST /api/session/check 并刷新状态', async () => {
+    const user = userEvent.setup();
+    let resolveCheck: ((value: SessionCheck) => void) | null = null;
+    const fetchMock = createFetchMock({
+      overview: { ...BASE_OVERVIEW, public_demo_mode: false },
+      sessionStatus: {
+        last_check: null,
+        next_check: '2026-12-14T09:00:00+08:00',
+        auto_check_enabled: true,
+      },
+      onSessionCheck: () =>
+        new Promise<SessionCheck>((resolve) => {
+          resolveCheck = resolve;
+        }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+    const card = await screen.findByTestId('session-status-card');
+    expect(card).toHaveTextContent('尚未检测');
+
+    const checkBtn = within(card).getByRole('button', { name: /立即自检/ });
+    await user.click(checkBtn);
+
+    expect(within(card).getByRole('button', { name: /自检中/ })).toBeDisabled();
+
+    resolveCheck!({
+      checked_at: '2026-12-11 10:15:00',
+      ok: true,
+      stage: 'refreshed',
+      code: 0,
+      message: '登录态已刷新',
+    });
+
+    await waitFor(() => {
+      expect(card).toHaveTextContent('有效');
+      expect(card).toHaveTextContent('2026-12-11 10:15');
+    });
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => url === '/api/session/check' && init?.method === 'POST'
+      )
+    ).toBe(true);
   });
 });

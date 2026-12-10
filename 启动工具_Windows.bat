@@ -25,7 +25,7 @@ if not exist ".venv\Scripts\python.exe" py -3 -m venv .venv
 if not exist ".venv\Scripts\python.exe" goto failure
 
 echo [2/4] 检查后端依赖...
-".venv\Scripts\python.exe" -c "import fastapi, uvicorn, playwright, apscheduler, httpx" >nul 2>&1
+".venv\Scripts\python.exe" -c "import fastapi, uvicorn, playwright, patchright, apscheduler, httpx" >nul 2>&1
 if errorlevel 1 (
     echo 正在通过清华镜像源安装后端依赖...
     ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirements-local.txt || goto failure
