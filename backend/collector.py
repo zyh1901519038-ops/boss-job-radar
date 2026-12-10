@@ -185,7 +185,7 @@ async def _launch_browser_context(browser, profile: Path):
             context = await browser.chromium.launch_persistent_context(
                 profile,
                 viewport=None,
-                ignore_default_args=["--enable-automation", "--no-sandbox"],
+                ignore_default_args=["--enable-automation"],
                 args=[
                     "--disable-blink-features=AutomationControlled",
                     "--no-first-run",
